@@ -1,0 +1,7 @@
+Third-party material used on this site
+three.js - MIT License, Copyright 2010-2024 three.js authors
+Bark and leaf images from EZ-Tree - MIT License, Copyright (c) 2024 Daniel Greenheck
+Hand models from WebXR Input Profiles - MIT License, Copyright (c) 2019 Amazon
+Sky photo "Spruit Sunrise" from Poly Haven - CC0, as shipped with the three.js examples
+Grass and wood images from the three.js examples - MIT License
+Full MIT License text: https://opensource.org/license/mit
