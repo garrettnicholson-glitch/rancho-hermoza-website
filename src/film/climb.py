@@ -5,7 +5,8 @@ from mathutils import Vector as V,Matrix,Quaternion
 from mathutils.noise import noise
 A=os.environ.get('ASSETS','ph')+'/'
 fmt,out,fr=sys.argv[1:4];spp=int(sys.argv[4]) if len(sys.argv)>4 else 24;pct=int(sys.argv[5]) if len(sys.argv)>5 else 100
-FAST=os.environ.get('FAST');NF=96 # frames in this part
+FAST=os.environ.get('FAST');NF=int(os.environ.get('NF',150)) # frames in this part
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import hands
 wide=fmt=='wide'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene;C=S.collection;D=bpy.data
@@ -281,50 +282,21 @@ if wide:cd.shift_x=-.17
 else:cd.shift_y=-.13
 S.render.resolution_x,S.render.resolution_y=(1280,720) if wide else (720,1280)
 me=D.objects.new('me',None);C.objects.link(me);me.parent=cam # camera space: x right, y up, -z ahead
-with D.libraries.load(A+'garden_gloves_01/garden_gloves_01.blend') as (a,b):b.objects=['garden_gloves_01']
-g0=b.objects[0].data;gmt=g0.materials[0]
-nv=len(g0.vertices);co=np.empty(nv*3,np.float32);g0.vertices.foreach_get('co',co);co=co.reshape(-1,3)
-# connected pieces: keep the palm-up glove (no label) and its cuff lining
-par=list(range(nv))
-def fd(i):
-    while par[i]!=i:par[i]=par[par[i]];i=par[i]
-    return i
-for e in g0.edges:
-    a,b=fd(e.vertices[0]),fd(e.vertices[1]);par[a]=b
-root=np.array([fd(i) for i in range(nv)]);keep=np.zeros(nv,bool)
-for q in np.unique(root):
-    c=co[root==q].mean(0)
-    if c[2]<.03:keep|=root==q
-def glove(side):
-    m=g0.copy();o=obj('glove',m,me);import bmesh;bm=bmesh.new();bm.from_mesh(m);bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[v for v in bm.verts if not keep[v.index]],context='VERTS');bm.to_mesh(m);bm.free()
-    n=len(m.vertices);c=np.empty(n*3,np.float32);m.vertices.foreach_get('co',c);c=c.reshape(-1,3)-np.array([.024,.06,.018])
-    an=math.radians(-8);x=c[:,0]*math.cos(an)-c[:,1]*math.sin(an);y=c[:,0]*math.sin(an)+c[:,1]*math.cos(an)
-    q=np.stack([x,-y,-c[:,2]],1) # fingers +y, back +z, thumb on -x: a right hand
-    if side<0:q[:,0]*=-1;m.flip_normals()
-    s=o.modifiers.new('s','SUBSURF');s.levels=s.render_levels=1;o.rotation_mode='QUATERNION';return dict(o=o,q=q*1.06,s=side)
-def curl(G,k,th=.5): # bend the fingers around their knuckles
-    q=G['q'].copy();sx=G['s'];x=q[:,0]*sx;y=q[:,1];z=q[:,2]
-    # thumb first
-    w=np.clip((-.036-x)/.02,0,1)*np.clip((y-.02)/.02,0,1)*np.clip((.125-y)/.02,0,1);a=w*th;px,pz=-.036,.0;dx,dz=x-px,z-pz;x2=px+dx*np.cos(a)-dz*np.sin(a)*1;z2=pz+dz*np.cos(a)-np.abs(dx)*np.sin(a);x,z=x2,z2
-    ks=[(.112,1.0),(.146,1.15),(.170,.7)];tot=np.zeros_like(y);P=np.stack([y,z],1);fin=np.clip((y-.095)/.015,0,1)*(1-w)
-    for yj,m in reversed(ks):
-        t=np.clip((y-yj)/.014+.5,0,1);t=t*t*(3-2*t);a=-k*m*t*fin;dy,dz=P[:,0]-yj,P[:,1]+.004;P=np.stack([yj+dy*np.cos(a)-dz*np.sin(a),-.004+dy*np.sin(a)+dz*np.cos(a)],1)
-    r=np.stack([x*sx,P[:,0],P[:,1]],1).astype(np.float32);G['o'].data.vertices.foreach_set('co',r.ravel());G['o'].data.update()
 # flannel sleeve
 F=512;yy,xx=np.mgrid[0:F,0:F];fl=np.zeros((F,F,3),np.float32);fl[:]=(.50,.055,.05)
 def band(a,w,c,o):
     for ax in(xx,yy):
         k=((ax%256)>=a)&((ax%256)<a+w);fl[k]=fl[k]*(1-o)+np.array(c)*o
 band(20,92,(.03,.025,.03),.62);band(150,8,(.85,.76,.58),.6);band(176,8,(.03,.025,.03),.6);band(216,6,(.85,.76,.58),.35)
-fl*=(.86+.14*((xx+yy)%4<2))[...,None]*(1+np.random.RandomState(2).normal(0,.06,(F,F)))[...,None];flI=canvas('flannel',np.clip(fl,0,1));flan=mat('flannel',d=flI,rough=1,fab=.6,bump=flI,bs=.0008,scale=(1,1))
+fl*=(.86+.14*((xx+yy)%4<2))[...,None]*(1+np.random.RandomState(2).normal(0,.06,(F,F)))[...,None];flI=canvas('flannel',np.clip(fl,0,1));flan=mat('flannel',d=flI,rough=1,fab=.12,bump=flI,bs=.0008,scale=(1,1))
 def sleeve(side):
     su,sv=120,170;a=np.linspace(0,2*np.pi,su+1);t=np.linspace(0,1,sv);AA,TT=np.meshgrid(a,t);r=.044+.036*TT**.8
-    w=.0055*np.sin(TT*46+2.2*np.sin(AA*2+side)+TT*9)*np.clip(1.25-TT*1.3,0.15,1)+.004*np.sin(TT*23+AA*3+side*2)+.003*np.sin(AA*5+TT*30);cuffp=np.exp(-((TT-.015)/.012)**2)*.004;r=r+w*np.clip(TT*14,0,1)+cuffp
+    fo=np.sin(TT*58+2.6*np.sin(AA+side)+1.1*np.sin(AA*3+TT*7));w=.0042*(1-np.abs(fo))**1.5*np.clip(1.3-TT*1.2,.3,1)*(.6+.4*np.sin(AA*2+TT*17))+.0025*np.sin(TT*13+AA*2+side*2)+.0012*np.sin(AA*7+TT*40);cuffp=np.exp(-((TT-.015)/.012)**2)*.004;r=r+w*np.clip(TT*14,0,1)+cuffp
     v=np.stack([r*np.cos(AA),r*np.sin(AA),TT],-1).reshape(-1,3);i=np.arange((sv-1)*(su+1)).reshape(sv-1,su+1)[:,:-1].ravel();q=su+1
     o=obj('sleeve',mesh('sleeve',v,np.stack([i,i+1,i+q+1,i+q],1),np.stack([AA/(2*np.pi)*2,TT*2.6],-1).reshape(-1,2)),me,[flan]);o.modifiers.new('s','SOLIDIFY').thickness=.003;o.rotation_mode='QUATERNION';return o
-GL,GR=glove(-1),glove(1);SL,SR=sleeve(-1),sleeve(1)
-def pose(G,Sv,elbow,wrist,fing,palm,k,th=.5):
-    y=V(fing).normalized();z=-V(palm);z=(z-y*z.dot(y)).normalized();x=y.cross(z);G['o'].rotation_quaternion=Matrix((x,y,z)).transposed().to_quaternion();G['o'].location=wrist;curl(G,k,th)
+sk=hands.skin(A+'hand/skin.png');GL,GR=hands.Hand(-1,me,A+'hand',sk),hands.Hand(1,me,A+'hand',sk);SL,SR=sleeve(-1),sleeve(1)
+def pose(G,Sv,elbow,wrist,fing,palm,k,th=.5,sp=0,each=(1,1,1,1)):
+    y=V(fing).normalized();z=-V(palm);z=(z-y*z.dot(y)).normalized();x=y.cross(z);G.o.rotation_quaternion=Matrix((x,y,z)).transposed().to_quaternion();G.o.location=wrist;G.bend(k,th,sp,each)
     e=V(elbow);w=V(wrist)-y*.012;d=e-w;Sv.location=w;Sv.scale=(1,1,d.length);Sv.rotation_quaternion=V((0,0,1)).rotation_difference(d.normalized())
 # saw: bar points -z (ahead), y up
 saw=D.objects.new('saw',None);C.objects.link(saw);saw.parent=me;saw.rotation_mode='XYZ'
@@ -412,16 +384,20 @@ for m in used:
     m.cycles.emission_sampling='NONE'
 # ---------- the move ----------  p, camera xyz, look-at xyz
 K=[(0,(-1.7,-15.5,1.65),(1.0,0,5.6)),(.10,(-.5,-5.6,1.7),(.2,0,5.4)),(.155,(0,-1.42,1.7),(0,.0,3.5)),(.40,(0,-1.22,8.75),(0,.1,10.0)),(.45,(.42,-1.12,9.98),(1.05,.12,9.10)),(.60,(.40,-1.14,9.98),(1.45,.10,8.75)),(.645,(-.42,-1.12,10.52),(-1.05,.12,9.65)),(.755,(-.40,-1.14,10.52),(-1.4,.10,9.25)),(.80,(.3,-1.5,11.7),(3.0,3.4,13.2)),(.88,(1.0,-2.1,17.2),(14,14,20)),(1,(3.0,-1.0,34),(60,54,24))]
-def path(p):
-    i=0
-    while i<len(K)-2 and p>K[i+1][0]:i+=1
-    a,b=K[i],K[i+1];t=lin(a[0],b[0],p);e=t if i in(2,9) else t*t*(3-2*t)
-    if i==9:e=t*t*.5+t*.5
-    return V(a[1]).lerp(V(b[1]),e),V(a[2]).lerp(V(b[2]),e)
+from scipy.interpolate import PchipInterpolator
+_k=np.array([k[0] for k in K]);_P=PchipInterpolator(_k,np.array([k[1] for k in K],float));_L=PchipInterpolator(_k,np.array([k[2] for k in K],float))
+def path(p):return V(_P(p)),V(_L(p)) # one flowing move, no stop at every key
+def even(n): # spread the frames so the picture moves about the same amount between any two
+    q=np.linspace(0,1,6001);P,L=_P(q),_L(q);d=L-P;d/=np.linalg.norm(d,axis=1)[:,None];ang=np.linalg.norm(np.diff(d,axis=0),axis=1)
+    D=np.maximum(np.hypot(P[1:,0],P[1:,1])-.3,1.0);tr=np.linalg.norm(np.diff(P,axis=0),axis=1)/D;m=q[1:];w=ang+tr*.8;w=np.where(m>.77,w+.0004,w)
+    w=np.convolve(np.pad(w,150,'edge'),np.hanning(301)/np.hanning(301).sum(),'valid')
+    act=((m>.46)&(m<.61)|(m>.655)&(m<.765));w=w+w.sum()/len(w)*(.12+.75*act);w=np.convolve(np.pad(w,60,'edge'),np.hanning(121)/np.hanning(121).sum(),'valid')
+    c=np.concatenate([[0],np.cumsum(w)]);return np.interp(np.linspace(0,c[-1],n),c,q)
+PT=even(NF)
 def state(p):
     T=p*22;pos,look=path(p);cl=sm(.14,.175,p)*(1-sm(.385,.42,p));wk=sm(.43,.455,p)*(1-sm(.745,.775,p));st=pos.z*2.6
-    pos.x+=math.sin(st)*.06*cl;pos.z+=abs(math.sin(st))*.05*cl;pos+=V((noise(V((T*.6,0,0))),noise(V((0,T*.6,3))),noise(V((5,0,T*.6)))))*.018
-    d=(look-pos).normalized();r=d.cross(UP).normalized();u=r.cross(d);roll=math.sin(st)*.03*cl+noise(V((T*.5,7,0)))*.008;u=(u*math.cos(roll)+r*math.sin(roll));r=d.cross(u)
+    pos.x+=math.sin(st)*.035*cl;pos.z+=(1-math.cos(2*st))*.012*cl;pos+=V((noise(V((T*.6,0,0))),noise(V((0,T*.6,3))),noise(V((5,0,T*.6)))))*.012
+    d=(look-pos).normalized();r=d.cross(UP).normalized();u=r.cross(d);roll=math.sin(st)*.018*cl+noise(V((T*.5,7,0)))*.008;u=(u*math.cos(roll)+r*math.sin(roll));r=d.cross(u)
     cam.location=pos;cam.rotation_quaternion=Matrix((r,u,-d)).transposed().to_quaternion();bpy.context.view_layer.update()
     c1,c2=lin(.465,.605,p),lin(.66,.76,p)
     for i,(Lm,c) in enumerate(((L1,c1),(L2,c2))):
@@ -442,18 +418,21 @@ def state(p):
         setrope(climbR,sag((.16-.5*w1,-.3,12.0),(pos.x+.36-1.0*w1+.3*sm(.62,.645,p),pos.y+.25,pos.z-1.3),.12),n=60)
         z=pos.z-.55;R_=.27+(.54-.27)*(1-z/12.6)**.9+.02;pt=[(math.cos(a)*R_,math.sin(a)*R_,z+.12*math.sin(a)+.05) for a in np.linspace(-.35,math.pi+.35,40)];pt=[(pos.x+.24,pos.y+.02,z-.35)]+pt+[(pos.x-.24,pos.y+.02,z-.35)];setrope(lan,pt,.0095,n=200)
     vis=max(cl,wk);dn=-1.0*(1-vis)
-    for o in(GL['o'],GR['o'],SL,SR):o.hide_render=vis<.01
+    for o in(GL.o,GR.o,SL,SR):o.hide_render=vis<.01
     for o in saw.children:o.hide_render=wk<.01
     sp=1 if wide else .74
     if wk>.01:
         c=clamp(sc/.42);j=1 if cut else .12;ap=sm(.0,.045,sc)*(1-sm(.44,.52,sc));sd=1 if act==0 else -1
         cutp=Lm['o'].matrix_world@V((.95,0,.13));ti=-.10+.10*c
-        mw=Matrix.Translation(cutp+V((math.sin(T*91)*.0016*j+sd*.004,-.40-.16*(1-ap),.245-.43*c*ap+.10*(1-ap)+math.cos(T*77)*.0016*j)))@Matrix.Rotation(-.12*sd,4,'Z')@Matrix.Rotation(math.pi/2+ti,4,'X')
+        mw=Matrix.Translation(cutp+V((math.sin(T*91)*.0004*j+sd*.004,-.40-.16*(1-ap),.245-.43*c*ap+.10*(1-ap)+math.cos(T*77)*.0004*j)))@Matrix.Rotation(-.12*sd,4,'Z')@Matrix.Rotation(math.pi/2+ti,4,'X')
         m=cam.matrix_world.inverted()@mw@Matrix.Translation((-.05,.03,0));m.translation+=V((0,dn,0));saw.rotation_mode='QUATERNION';saw.location=m.to_translation();saw.rotation_quaternion=m.to_quaternion();R_=m.to_3x3()
         h=m@V((-.02,.128,-.08));pose(GL,SL,(-.40*sp,-.62+dn,-.10),h+R_@V((-.030,.030,.100)),R_@V((.22,-.10,-1)),R_@V((.05,-1,.05)),1.2,.9)
         h=m@V((0,.045,.20));pose(GR,SR,(.36*sp,-.66+dn,.0),h+R_@V((.030,.034,.085)),R_@V((-.22,-.12,-1)),R_@V((-.30,-1,.05)),1.25,.8)
     elif vis>.01:
-        a=math.sin(st)*.13;pose(GL,SL,(-.42*sp,-.70+dn,-.22),(-.27*sp-.02,-.17+a+dn,-.86),V((.30,1,-.25)),V((.62,-.05,-.75)),.42,.25);pose(GR,SR,(.42*sp,-.70+dn,-.22),(.30*sp+.02,-.17-a+dn,-.86),V((-.30,1,-.25)),V((-.62,-.05,-.75)),.42,.25)
+        iv=cam.matrix_world.inverted();i3=iv.to_3x3()
+        for G,Sv,sg in((GL,SL,-1),(GR,SR,1)): # palms on the bark, taking turns reaching up
+            zh=pos.z+(.86 if wide else .60)-sg*math.sin(st)*.12;R_=.27+(.54-.27)*(1-min(zh,12.5)/12.6)**.9;th=sg*(.88 if wide else .80);n=V((math.sin(th),-math.cos(th),0));tg=V((-sg*math.cos(th),-sg*math.sin(th),0))
+            pose(G,Sv,(sg*.42*sp,-.74+dn,-.20),iv@(n*(R_+.052)+V((0,0,zh)))+V((0,dn,0)),i3@(UP*.93+tg*.30-n*.10),i3@(-n),.27,.10,.6,(1,.85,.95,1.1))
     q=.95*(1 if act==0 else -1);dust((q,-.12,Lm['z']+.10),T,cut)
     cd.dof.use_dof=True;cd.dof.focus_distance=(look-pos).length if p<.13 else 1.45 if vis>.3 else 9;cd.dof.aperture_fstop=5.6 if vis>.3 else 8
     if p>.8:cd.dof.use_dof=False
@@ -470,6 +449,6 @@ import json
 for f in F_:
     fn=f'{out}/{f:04d}.exr'
     if os.path.exists(fn):continue
-    state(f/(NF-1));bpy.context.view_layer.update();t=time.time();R.filepath=out+'/_tmp.exr' if 0 else f'{out}/part_{f:04d}.exr'
+    state(float(PT[f]));bpy.context.view_layer.update();t=time.time();R.filepath=out+'/_tmp.exr' if 0 else f'{out}/part_{f:04d}.exr'
     bpy.ops.render.render(write_still=True);os.rename(f'{out}/part_{f:04d}.exr',fn)
-    s=cam.matrix_world.inverted()@(cam.location+SUN*1000);json.dump(dict(sun=[s.x,s.y,s.z],lens=cd.lens,sx=cd.shift_x,sy=cd.shift_y,z=round(cam.location.z,2)),open(fn[:-4]+'.json','w'));print('frame',f,round(time.time()-t,1),'s',flush=True)
+    s=cam.matrix_world.inverted()@(cam.location+SUN*1000);json.dump(dict(sun=[s.x,s.y,s.z],lens=cd.lens,sx=cd.shift_x,sy=cd.shift_y,z=round(cam.location.z,2),p=round(float(PT[f]),5)),open(fn[:-4]+'.json','w'));print('frame',f,round(float(PT[f]),3),round(time.time()-t,1),'s',flush=True)
