@@ -1,7 +1,6 @@
 Third-party material used on this site
-three.js - MIT License, Copyright 2010-2024 three.js authors
-Bark and leaf images from EZ-Tree - MIT License, Copyright (c) 2024 Daniel Greenheck
-Hand models from WebXR Input Profiles - MIT License, Copyright (c) 2019 Amazon
-Sky photo "Spruit Sunrise" from Poly Haven - CC0, as shipped with the three.js examples
-Grass and wood images from the three.js examples - MIT License
-Full MIT License text: https://opensource.org/license/mit
+
+The climb film and the pictures marked "Illustration" are computer renders, made with Blender and the scripts in src/film.
+- Trees, leaves, grass, bark, roof, gloves and sky: Poly Haven (polyhaven.com), CC0
+- The view over Niagara is a real satellite photo: contains modified Copernicus Sentinel data 2025 (Sentinel-2, 11 June 2025), from the Registry of Open Data on AWS
+- Land heights: Terrain Tiles on AWS (Mapzen/Tilezen). Sources include CDEM (Contains information licensed under the Open Government Licence - Canada) and 3DEP/SRTM, courtesy of the U.S. Geological Survey
