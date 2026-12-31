@@ -8,21 +8,22 @@ vec3 one(vec2 u,vec2 m,float s,float w){vec2 a=u-s*m,b=u+(1.-s)*m;vec2 ia=step(v
 void main(){vec2 u=(vec2(gl_FragCoord.x,H-gl_FragCoord.y)-box.xy)/box.zw;vec2 m=k>0.?(texture2D(F,u).ra*255.-128.)*k/dim:vec2(0.);float w=smoothstep(.12,.88,t);
  float px=length(m*box.zw)*blur;if(px<1.5){gl_FragColor=vec4(one(u,m,t,w),1.);return;}
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);for(int i=0;i<10;i++)c+=one(u,m,t+((float(i)+n)/10.-.5)*blur,w);gl_FragColor=vec4(c/10.,1.);}`;
-function painter(cv){const gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'});if(!gl)return null;
+// The picture is made on a hidden canvas and copied over: browsers clip a visible one that slides under the menu bar.
+function painter(){const gc=document.createElement('canvas'),gl=gc.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'});if(!gl)return null;
  const P=gl.createProgram();for(const[t,c]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);gl.attachShader(P,o)}
  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))return null;gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(P,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const U={};for(const n of['A','B','F','box','dim','H','t','blur','k'])U[n]=gl.getUniformLocation(P,n);gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.F,2);
  const tex=()=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,x);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return x};
  const fx=tex();let fi=null;gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
- return{image(b){const x=tex(),o={x,width:b.width,height:b.height,close(){gl.deleteTexture(x)}};gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,b);b.close();return o},
-  draw(A,B,t,flow,blur,bx,W,H){gl.viewport(0,0,W,H);if(flow&&fi!==flow.d){fi=flow.d;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE_ALPHA,flow.w,flow.h,0,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,flow.d)}
+ return{gc,image(b){const x=tex(),o={x,width:b.width,height:b.height,close(){gl.deleteTexture(x)}};gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,b);b.close();return o},
+  draw(A,B,t,flow,blur,bx,W,H){if(gc.width!==W||gc.height!==H){gc.width=W;gc.height=H}gl.viewport(0,0,W,H);if(flow&&fi!==flow.d){fi=flow.d;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE_ALPHA,flow.w,flow.h,0,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,flow.d)}
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.x);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.x);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,fx);
    gl.uniform4f(U.box,...bx);gl.uniform2f(U.dim,A.width,A.height);gl.uniform1f(U.H,H);gl.uniform1f(U.t,t);gl.uniform1f(U.blur,blur);gl.uniform1f(U.k,flow?flow.k:0);gl.drawArrays(gl.TRIANGLES,0,3)}}}
 const $=s=>document.querySelector(s),ride=$('#ride'),cv=$('#cv'),root=document.documentElement;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lin=(a,b,x)=>clamp((x-a)/(b-a));
 const flat=()=>root.classList.add('flat');
 async function start(){
- const M=await(await fetch('film/film.json')).json(),N=M.frames;let gx=painter(cv);const ctx=gx?null:cv.getContext('2d',{alpha:false}),bar=$('#load');
+ const M=await(await fetch('film/film.json')).json(),N=M.frames;let gx=painter();const ctx=cv.getContext('2d',{alpha:false}),bar=$('#load');
  const caps=[...document.querySelectorAll('.cap')].map(e=>({e,a:+e.dataset.a,b:+e.dataset.b})),ft=$('#ft'),hint=$('#hint'),skip=$('.skip'),pins=$('#pins');
  // scroll position -> frame number and back; the climb and the flight each get their own share of the scroll
  const AE=M.aerial,toF=p=>p<M.s?p/M.s*AE:AE+(p-M.s)/(1-M.s)*(N-1-AE);
@@ -54,7 +55,7 @@ async function start(){
  let spd=0,snap=1;function draw(){const f0=toF(p),f=f0+(Math.round(f0)-f0)*snap*snap*(3-2*snap),i=Math.floor(f),t=f-i;for(let d=0;d<=8;d++){want(near(Math.min(N-1,i+d)));if(d<4)want(near(Math.max(0,i-d)))}
   const best=j=>{const n=near(j);if(n>=0&&maps.get(n))return maps.get(n);let r=null,q=1e9;for(const[k,v]of maps)if(v&&Math.abs(k-j)<q){q=Math.abs(k-j);r=v}return r};
   const A=best(i),B=best(Math.min(N-1,i+1));if(!A)return;const sky=i>=M.aerial,two=B&&B!==A&&(sky||i+1<M.aerial);
-  if(gx){fit(A,sky);const exact=two&&maps.get(i)===A&&maps.get(i+1)===B;gx.draw(A,two?B:A,two?t:0,exact&&flows?flows[i]:null,Math.min(.6,Math.abs(vel)*.35),box,W,H)}
+  if(gx){fit(A,sky);const exact=two&&maps.get(i)===A&&maps.get(i+1)===B;gx.draw(A,two?B:A,two?t:0,exact&&flows?flows[i]:null,Math.min(.6,Math.abs(vel)*.35),box,W,H);ctx.globalAlpha=1;ctx.drawImage(gx.gc,0,0)}
   else{put(A,1,sky);if(two&&t>.02)put(B,t,sky);ctx.globalAlpha=1}
   caps.forEach(({e,a,b})=>{const o=Math.min(a<=0?1:lin(a-.012,a+.006,p),b>=1?1:1-lin(b-.006,b+.012,p));e.style.opacity=o;e.style.visibility=o<.02?'hidden':'visible';e.style.transform=`translateY(${(1-o)*18}px)`});
   const h=M.feet[Math.round(f)]||0;ft.textContent=h+' ft up';ft.style.opacity=h>1&&p>.06?1:0;skip.classList.toggle('off',p>.93);hint.classList.toggle('on',M.cuts.some(c=>p>c[0]&&p<c[1])&&!auto);
@@ -66,7 +67,7 @@ async function start(){
   if(Math.abs(goal-p)<.00004&&Math.abs(spd)<.0004){p=goal;spd=0}p=clamp(p);vel+=((toF(p)-toF(was))/Math.max(1,dt*60)-vel)*.5;if(p===was&&Math.abs(vel)>.01)dirty=true;else if(p===was)vel=0;
   const s0=snap;snap=p!==was?Math.max(0,snap-dt*6):Math.min(1,snap+dt*2.5);if(p!==was||dirty||s0!==snap){dirty=false;draw()}}
  const cut=()=>{const c=M.cuts.find(c=>p>c[0]-.01&&p<c[1]+.01);if(c&&!auto)auto={t:performance.now(),ms:3400,a:p,b:c[2]}};
- cv.addEventListener('webglcontextlost',e=>{e.preventDefault();maps=new Map});cv.addEventListener('webglcontextrestored',()=>{gx=painter(cv);maps=new Map;dirty=true});
+ if(gx){gx.gc.addEventListener('webglcontextlost',()=>{gx=painter();maps=new Map;dirty=true})}
  hint.addEventListener('click',cut);cv.addEventListener('click',cut);
  for(const e of['wheel','touchmove','keydown'])addEventListener(e,()=>{auto=null},{passive:true});
  addEventListener('scroll',read,{passive:true});addEventListener('resize',()=>{size();read()});

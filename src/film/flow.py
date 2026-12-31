@@ -30,6 +30,8 @@ def pair(q):
     for _ in range(4):M1=np.dstack([warp(F[...,c],xx-M1[...,0]/2,yy-M1[...,1]/2) for c in(0,1)]);M2=np.dstack([warp(-G[...,c],xx+M2[...,0]/2,yy+M2[...,1]/2) for c in(0,1)])
     err=lambda M:cv2.GaussianBlur(np.abs(warp(a,xx-M[...,0]/2,yy-M[...,1]/2).astype(np.float32)-warp(b,xx+M[...,0]/2,yy+M[...,1]/2)),(0,0),4)
     k=cv2.GaussianBlur((err(M2)<err(M1)).astype(np.float32),(0,0),2)[...,None];M=M1*(1-k)+M2*k
+    # where the two pictures still disagree (something came into view), follow the calm motion around it instead of smearing
+    e=err(M);g=np.exp(-e/7)+1e-4;S=np.dstack([cv2.GaussianBlur(M[...,c]*g,(0,0),a.shape[1]/14)/cv2.GaussianBlur(g,(0,0),a.shape[1]/14) for c in(0,1)]);q=np.clip((cv2.GaussianBlur(e,(0,0),4)-16)/16,0,1);q=cv2.GaussianBlur((q*q*(3-2*q)).astype(np.float32),(0,0),5)[...,None];M=M*(1-q)+S*q
     M=np.dstack([cv2.medianBlur(M[...,c].astype(np.float32),5) for c in(0,1)]);M=cv2.resize(M,(mw,mh),interpolation=cv2.INTER_AREA)/s
     fade=np.abs(a.astype(np.float32)-b).mean();sc=max(.02,float(np.percentile(np.abs(M),99.7))/127);u=np.clip(np.round(M/sc)+128,1,255).astype(np.uint8)
     full=cv2.resize((u.astype(np.float32)-128)*sc*s,(a.shape[1],a.shape[0]))
