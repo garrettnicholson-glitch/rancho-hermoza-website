@@ -43,4 +43,5 @@ if __name__=='__main__':
         with PX(4) as p:r=list(p.map(pair,z,chunksize=4))
         d=np.stack([x[0] for x in r]).astype(np.int16);e=d.copy();e[:,:,1:]-=d[:,:,:-1];open(f'{R}/{k}.flow','wb').write(gzip.compress((e&255).astype(np.uint8).tobytes(),9,mtime=0));J['flow'][k]=dict(w=mw,h=mh,k=[x[1] for x in r])
         print(k,os.path.getsize(f'{R}/{k}.flow')//1024,'KB');print(' '.join(f'{i}:{x[4]:.0f}px/{x[2]:.0f}/{x[3]:.0f}' for i,x in enumerate(r)))
+    import hashlib,glob;q=hashlib.md5();[q.update(open(z,'rb').read()) for z in sorted(glob.glob(R+'/*/*.webp')+glob.glob(R+'/*.flow'))];J['v']=q.hexdigest()[:8] # new film, new addresses: no mixing with an old copy
     json.dump(J,open(R+'/film.json','w'),separators=(',',':'))

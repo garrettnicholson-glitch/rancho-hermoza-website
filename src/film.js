@@ -21,7 +21,7 @@ const $=s=>document.querySelector(s),ride=$('#ride'),cv=$('#cv'),root=document.d
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lin=(a,b,x)=>clamp((x-a)/(b-a));
 const flat=()=>root.classList.add('flat');
 async function start(){
- const M=await(await fetch('film/film.json')).json(),N=M.frames;let gx=painter(cv);const ctx=gx?null:cv.getContext('2d',{alpha:false}),bar=$('#load');
+ const M=await(await fetch('film/film.json',{cache:'no-cache'})).json(),N=M.frames;let gx=painter(cv);const ctx=gx?null:cv.getContext('2d',{alpha:false}),bar=$('#load');
  const caps=[...document.querySelectorAll('.cap')].map(e=>({e,a:+e.dataset.a,b:+e.dataset.b})),ft=$('#ft'),hint=$('#hint'),skip=$('.skip'),pins=$('#pins');
  // scroll position -> frame number and back; the climb and the flight each get their own share of the scroll
  const AE=M.aerial,toF=p=>p<M.s?p/M.s*AE:AE+(p-M.s)/(1-M.s)*(N-1-AE);
@@ -29,8 +29,8 @@ async function start(){
  const labels=Object.keys(M.towns.wide).map(n=>{const e=document.createElement('span');const t=document.createElement('b');t.textContent=n;e.append(t);pins.append(e);return{n,e}});
  // coarse to fine, so the whole climb is usable almost right away
  const order=[];for(const s of[16,8,4,2,1])for(let i=0;i<N;i+=s)if(!order.includes(i))order.push(i);if(!order.includes(N-1))order.unshift(N-1);if(navigator.connection&&navigator.connection.saveData)order.splice(Math.ceil(N/3)); // data saver on: a third of the frames
- async function load(k){const me=++run;kind=k;blobs=new Array(N);maps&&maps.forEach(m=>m.close&&m.close());maps=new Map;flows=null;if(gx&&window.DecompressionStream&&M.flow)fetch(`film/${k}.flow`).then(r=>r.ok?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():null).then(b=>{if(!b||me!==run)return;const q=M.flow[k],d=new Uint8Array(b),n=q.w*q.h*2,row=q.w*2;for(let i=0;i<d.length;i+=row)for(let j=2;j<row;j++)d[i+j]=(d[i+j]+d[i+j-2])&255;flows=q.k.map((v,i)=>({d:d.subarray(i*n,i*n+n),w:q.w,h:q.h,k:v}));dirty=true}).catch(()=>{});let done=0,next=0,ok=false;
-  const one=async()=>{while(next<order.length&&me===run){const i=order[next++];try{const r=await fetch(`film/${k}/${String(i).padStart(3,'0')}.webp`);if(!r.ok)throw 0;const b=await r.blob();if(me!==run)return;blobs[i]=b;dirty=true}catch{}
+ async function load(k){const me=++run;kind=k;blobs=new Array(N);maps&&maps.forEach(m=>m.close&&m.close());maps=new Map;flows=null;if(gx&&window.DecompressionStream&&M.flow)fetch(`film/${k}.flow?${M.v||0}`).then(r=>r.ok?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():null).then(b=>{if(!b||me!==run)return;const q=M.flow[k],d=new Uint8Array(b),n=q.w*q.h*2,row=q.w*2;for(let i=0;i<d.length;i+=row)for(let j=2;j<row;j++)d[i+j]=(d[i+j]+d[i+j-2])&255;flows=q.k.map((v,i)=>({d:d.subarray(i*n,i*n+n),w:q.w,h:q.h,k:v}));dirty=true}).catch(()=>{});let done=0,next=0,ok=false;
+  const one=async()=>{while(next<order.length&&me===run){const i=order[next++];try{const r=await fetch(`film/${k}/${String(i).padStart(3,'0')}.webp?${M.v||0}`);if(!r.ok)throw 0;const b=await r.blob();if(me!==run)return;blobs[i]=b;dirty=true}catch{}
    done++;if(!ok)bar.textContent=`Loading the climb: ${Math.round(Math.min(1,done/20)*100)}%`;if(!ok&&done>=20){ok=true;bar.hidden=true;root.classList.add('ready')}}};
   await Promise.all(Array.from({length:8},one));if(me===run&&!blobs.some(Boolean))flat()}
  const near=i=>{for(let d=0;d<N;d++){if(blobs[i-d])return i-d;if(blobs[i+d])return i+d}return -1};
