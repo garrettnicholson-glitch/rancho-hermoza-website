@@ -34,11 +34,14 @@ async function start(){
    done++;if(!ok)bar.textContent=`Loading the climb: ${Math.round(Math.min(1,done/20)*100)}%`;if(!ok&&done>=20){ok=true;bar.hidden=true;root.classList.add('ready')}}};
   await Promise.all(Array.from({length:8},one));if(me===run&&!blobs.some(Boolean))flat()}
  const near=i=>{for(let d=0;d<N;d++){if(blobs[i-d])return i-d;if(blobs[i+d])return i+d}return -1};
- // decode only what is needed next: the frames under the scroll first, then the ones it is heading for
- const KEEP=Math.min(innerWidth,innerHeight)<600?22:30,BUSY=Math.min(6,Math.max(3,(navigator.hardwareConcurrency||4)-1)),BM={premultiplyAlpha:'none',colorSpaceConversion:'none'};let busy=0;
- const need=()=>{const c=toF(p),i=Math.floor(c),d=vel<-.02?-1:1,q=[i,i+1];for(let k=1;k<=KEEP*.6;k++){q.push(d>0?i+1+k:i-k);if(k%3===0)q.push(d>0?i-k/3:i+1+k/3)}return q.map(x=>near(Math.min(N-1,Math.max(0,x))))};
- const pump=()=>{for(const i of need()){if(busy>=BUSY)return;if(i<0||maps.has(i))continue;const k=maps;k.set(i,null);busy++;createImageBitmap(blobs[i],BM).then(b=>{busy--;if(k!==maps)return b.close();k.set(i,gx?gx.image(b):b);dirty=true;
-  while(k.size>KEEP){let far=-1,fd=-1;const c=toF(p)+(vel<0?-4:4);for(const[j,v]of k)if(v&&Math.abs(j-c)>fd){fd=Math.abs(j-c);far=j}if(far<0||far===i)break;k.get(far).close();k.delete(far)}pump()}).catch(()=>{busy=Math.max(0,busy-1);k.delete(i)})}};
+ // Decode only what is needed next. The faster the scroll, the further ahead it aims, and very fast scrolls take every 2nd or 4th frame.
+ const KEEP=Math.min(innerWidth,innerHeight)<600?22:30,BUSY=Math.min(6,Math.max(4,navigator.hardwareConcurrency||4)),BM={premultiplyAlpha:'none',colorSpaceConversion:'none'};let busy=0,lag=60;
+ const pump=()=>{const v=Math.abs(vel)/16.7,d=vel<-.02?-1:1,st=v*lag/BUSY<.8?1:v*lag/BUSY<1.6?2:4,now=toF(p),c=now+d*v*lag,q=[],top=N-1,add=x=>{x=Math.min(top,Math.max(0,x));if(blobs[x])q.push(x);else if(v<.005||!q.length){x=near(x);if(x>=0)q.push(x)}};
+  if(st===1&&v*lag<1){add(Math.floor(now));add(Math.floor(now)+1)}const b=d>0?Math.floor(c/st)*st:Math.ceil(c/st)*st;for(let k=0;k*st<KEEP*.6;k++)add(b+d*k*st);if(v<.01)for(let k=1;k<=KEEP*.25;k++)add(b-d*k);
+  for(const i of q){if(busy>=BUSY)return;if(maps.has(i))continue;const k=maps,t0=performance.now();k.set(i,null);busy++;createImageBitmap(blobs[i],BM).then(b=>{busy--;lag+=(Math.min(400,performance.now()-t0)-lag)*.15;if(k!==maps)return b.close();k.set(i,gx?gx.image(b):b);dirty=true;
+   while(k.size>KEEP){let far=-1,fd=-1;const c=toF(p),s=vel<-.02?-1:1;for(const[j,z]of k)if(z){const e=(j-c)*s,w=e<0?-e*2:e;if(w>fd){fd=w;far=j}}if(far<0||far===i)break;k.get(far).close();k.delete(far)}pump()}).catch(()=>{busy=Math.max(0,busy-1);k.delete(i)})}};
+ // motion from frame a to frame b, adding up the steps between when frames were skipped
+ let sum=null;const motion=(a,b)=>{if(!flows)return null;if(b-a===1)return flows[a];if(sum&&sum.a===a&&sum.b===b)return sum;const n=flows[a].d.length,m=new Float32Array(n);let x=0;for(let i=a;i<b;i++){const{d,k}=flows[i];for(let j=0;j<n;j++)m[j]+=(d[j]-128)*k}for(let j=0;j<n;j++)x=Math.max(x,Math.abs(m[j]));const k=Math.max(.02,x/127),d=new Uint8Array(n);for(let j=0;j<n;j++)d[j]=Math.round(m[j]/k)+128;return sum={a,b,d,k,w:flows[a].w,h:flows[a].h}};
  let box=[0,0,1,1];
  // on narrow screens, slide the map sideways so the towns sit in the middle
  const left=(cw,w)=>{const x=Object.values(M.towns[kind]).map(q=>q[q.length-1][0]);return Math.min(0,Math.max(cw-w,cw/2-w*(Math.min(...x)+Math.max(...x))/2))};
@@ -53,10 +56,11 @@ async function start(){
    for(const[dx,dy]of[[11,-H/2],[-11-W,-H/2],[-W/2,-H-8],[-W/2,8],[2,-H-7],[-W-2,-H-7],[2,7],[-W-2,7],[-W+4,-H-20],[-W+8,-H-20]]){const b=[x+dx,y+dy,x+dx+W,y+dy+H];if(b[0]<6||b[2]>cw-6||used.some((u,j)=>j!==i&&b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;hit=[dx,dy];used.push(b);break}
    t.style.visibility=hit?'inherit':'hidden';if(hit)t.style.transform=`translate(${hit[0]}px,${hit[1]}px)`})};
  const read=()=>{const r=ride.getBoundingClientRect();goal=clamp(-r.top/(r.height-innerHeight))};
- let spd=0,snap=1;function draw(){const f0=toF(p),f=f0+(Math.round(f0)-f0)*snap*snap*(3-2*snap),i=Math.floor(f),t=f-i;pump();
+ let spd=0,snap=1;function draw(){const f0=toF(p),f=f0+(Math.round(f0)-f0)*snap*snap*(3-2*snap),i=Math.floor(f);pump();
   const best=j=>{const n=near(j);if(n>=0&&maps.get(n))return maps.get(n);let r=null,q=1e9;for(const[k,v]of maps)if(v&&Math.abs(k-j)<q){q=Math.abs(k-j);r=v}return r};
-  const pair=maps.get(i)&&maps.get(Math.min(N-1,i+1)),A=pair?maps.get(i):best(Math.round(f)),B=pair?maps.get(Math.min(N-1,i+1)):null;if(!A)return;const sky=i>=M.aerial,two=B&&B!==A&&(sky||i+1<M.aerial);
-  if(gx){fit(A,sky);gx.draw(A,two?B:A,two?t:0,two&&flows?flows[i]:null,box,W,H)}
+  let a=-1,b=-1;for(let q=0;q<6&&a<0;q++)if(maps.get(i-q))a=i-q;for(let q=1;q<7&&b<0;q++)if(maps.get(i+q))b=i+q;
+  const near2=a>=0&&b>=0&&b-a<=6&&(b<AE||a>=AE),two=near2&&(b-a===1||!!(gx&&flows)),A=two?maps.get(a):best(Math.round(f)),B=two?maps.get(b):null,t=two?(f-a)/(b-a):0;if(!A)return;const sky=two?a>=AE:i>=AE;
+  if(gx){fit(A,sky);gx.draw(A,two?B:A,t,two?motion(a,b):null,box,W,H)}
   else{put(A,1,sky);if(two&&t>.02)put(B,t,sky);ctx.globalAlpha=1}
   caps.forEach(({e,a,b})=>{const o=Math.min(a<=0?1:lin(a-.012,a+.006,p),b>=1?1:1-lin(b-.006,b+.012,p));e.style.opacity=o;e.style.visibility=o<.02?'hidden':'visible';e.style.transform=`translateY(${(1-o)*18}px)`});
   const h=M.feet[Math.round(f)]||0;ft.textContent=h+' ft up';ft.style.opacity=h>1&&p>.06?1:0;skip.classList.toggle('off',p>.93);hint.classList.toggle('on',M.cuts.some(c=>p>c[0]&&p<c[1])&&!auto);
