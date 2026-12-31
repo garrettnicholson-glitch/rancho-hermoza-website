@@ -5,7 +5,9 @@ Website draft. Lee has to approve it before it counts as his live site.
 - `index.html` and the other `.html` files are the finished pages.
 - `photos/` and `img/` hold the pictures, `assets/` holds the styles and the player for the climb.
 - `film/` holds the finished frames of the climb. `wide` is for computers, `tall` is for phones. The `.flow` files say how the picture moves between frames, so it glides.
-- `src/` is where changes are made. To rebuild the pages: `cd src && python3 build.py`
+- `src/` is where changes are made. To rebuild the pages: `cd src && python3 build.py`. Don't edit the `.html` files by hand, the build overwrites them.
+- `src/pics/` holds the original pictures. After changing one, run `python3 pics.py` in `src` to make the web sizes.
+- Permit rules on the service areas page were checked on the date shown there (`CHECKED` in `build.py`). Check them again now and then.
 - `src/film/` holds the Blender scripts that made the climb (`hand.py` cuts out the bare hands, `sharpen.py` sharpens the frames, `flow.py` makes the `.flow` files). The scans and satellite files they need are listed in `CREDITS.txt` and are not kept here.
 
 Before launch: fill in every yellow box, then remove the draft bar and the `noindex` line in `src/build.py`.

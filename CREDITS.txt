@@ -6,3 +6,5 @@ The climb film and the pictures marked "Illustration" are computer renders, made
 - Frames sharpened with Real-ESRGAN (github.com/xinntao/Real-ESRGAN), BSD 3-Clause
 - The view over Niagara is a real satellite photo: contains modified Copernicus Sentinel data 2025 (Sentinel-2, 11 June 2025), from the Registry of Open Data on AWS
 - Land heights: Terrain Tiles on AWS (Mapzen/Tilezen). Sources include CDEM (Contains information licensed under the Open Government Licence - Canada) and 3DEP/SRTM, courtesy of the U.S. Geological Survey
+
+Font: Archivo, by The Archivo Project Authors, SIL Open Font License 1.1 (fonts/OFL.txt)
