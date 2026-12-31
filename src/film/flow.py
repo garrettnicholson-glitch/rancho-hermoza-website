@@ -23,7 +23,7 @@ def flow(a,b,xx,yy): # whole-picture move first, then the details
             k=cv2.GaussianBlur((e<best[1]).astype(np.float32),(0,0),6)[...,None];best=(best[0]*(1-k)+F*k,np.minimum(e,best[1]))
     return best[0]
 def pair(q):
-    d,i,mw,mh=q;A,B=(cv2.imread(f'{d}/{j:03d}.webp') for j in(i,i+1));h,w=A.shape[:2];s=.5
+    d,i,mw,mh=q;A,B=(cv2.imread(f'{d}/{j:03d}.webp') for j in(i,i+1));h,w=A.shape[:2];s=576/max(h,w)
     a,b=(cv2.createCLAHE(2,(8,8)).apply(cv2.resize(cv2.cvtColor(z,cv2.COLOR_BGR2GRAY),None,fx=s,fy=s,interpolation=cv2.INTER_AREA)) for z in(A,B))
     yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]].astype(np.float32);F=flow(a,b,xx,yy);G=flow(b,a,xx,yy)
     M1=F.copy();M2=-G # motion as seen at the halfway point

@@ -1,5 +1,6 @@
 # Renders the climb. usage: python climb.py <wide|tall> <outdir> <frame,frame,... | a:b[:step]> [samples] [scale%]
 import bpy,sys,math,os,random,time
+import json
 import numpy as np
 from mathutils import Vector as V,Matrix,Quaternion
 from mathutils.noise import noise
@@ -393,7 +394,7 @@ def even(n): # spread the frames so the picture moves about the same amount betw
     w=np.convolve(np.pad(w,150,'edge'),np.hanning(301)/np.hanning(301).sum(),'valid')
     act=((m>.46)&(m<.61)|(m>.655)&(m<.765));w=w+w.sum()/len(w)*(.12+.75*act);w=np.convolve(np.pad(w,60,'edge'),np.hanning(121)/np.hanning(121).sum(),'valid')
     c=np.concatenate([[0],np.cumsum(w)]);return np.interp(np.linspace(0,c[-1],n),c,q)
-PT=even(NF)
+PT=np.array(json.load(open(os.environ['XPT']))) if os.environ.get('XPT') else even(NF)
 def state(p):
     T=p*22;pos,look=path(p);cl=sm(.14,.175,p)*(1-sm(.385,.42,p));wk=sm(.43,.455,p)*(1-sm(.745,.775,p));st=pos.z*2.6
     pos.x+=math.sin(st)*.035*cl;pos.z+=(1-math.cos(2*st))*.012*cl;pos+=V((noise(V((T*.6,0,0))),noise(V((0,T*.6,3))),noise(V((5,0,T*.6)))))*.012

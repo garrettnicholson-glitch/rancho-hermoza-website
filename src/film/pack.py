@@ -4,7 +4,7 @@ import sys,glob,json,os,numpy as np
 from PIL import Image
 import scipy.ndimage as nd
 from concurrent.futures import ThreadPoolExecutor
-a=sys.argv[1:];site=a[8];FI=9;SHARE=.69 # the climb's share of the scroll
+a=sys.argv[1:];site=a[8];FI=9;SHARE=float(os.environ.get('SHARE',.74));OUT=dict(wide=(1920,1080),tall=(810,1440)) # the climb's share of the scroll
 def cloud(h,w,seed):
     r=np.random.RandomState(seed);o=np.zeros((h,w))
     for k,g in((220,1),(90,.6),(36,.35),(14,.16)):n=nd.gaussian_filter(r.normal(0,1,(h,w)),(k*h/720*.6,k*h/720),mode='wrap');o+=n/n.std()*g
@@ -15,10 +15,10 @@ def dissolve(im,k,c,lift): # k 0..1 how much mist
     fog=np.array([250,238,220])*(.93+.07*np.roll(c,int(lift*h*1.4),0)[...,None]);return im*(1-m)+fog*m
 F=dict(towns={},cuts=[]);
 for q,kind in enumerate(('wide','tall')):
-    cp,ce,np_,ne=a[q*4:q*4+4];A=sorted(glob.glob(cp+'/*.png'));B=sorted(glob.glob(np_+'/*.png'));os.makedirs(f'{site}/{kind}',exist_ok=True);n=0;h,w=np.asarray(Image.open(A[0])).shape[:2];c=cloud(h,w,3);C=[json.load(open(f'{ce}/{os.path.basename(f)[:4]}.json')) for f in A];Q=[x['p'] for x in C]
+    cp,ce,np_,ne=a[q*4:q*4+4];A=sorted(glob.glob(cp+'/*.png'));B=sorted(glob.glob(np_+'/*.png'));os.makedirs(f'{site}/{kind}',exist_ok=True);[os.remove(z) for z in glob.glob(f'{site}/{kind}/*.webp')];n=0;h,w=np.asarray(Image.open(A[0])).shape[:2];c=cloud(h,w,3);C=[json.load(open(f'{ce}/{os.path.basename(f)[:4]}.json')) for f in A];Q=[x['p'] for x in C]
     def one(z):
         i,f=z;x=np.asarray(Image.open(f).convert('RGB'),float);j=i-len(A);k=max(0,(Q[i]-.905)/.095) if j<0 else max(0,1-j/FI);x=dissolve(x,k,c,.25*((Q[i]-1)/.095 if j<0 else j/FI))
-        Image.fromarray(np.clip(x,0,255).astype(np.uint8)).save(f'{site}/{kind}/{i:03d}.webp',quality=int(os.environ.get('Q',58)),method=6)
+        Image.fromarray(np.clip(x,0,255).astype(np.uint8)).resize(OUT[kind],Image.LANCZOS).save(f'{site}/{kind}/{i:03d}.webp',quality=int(os.environ.get('Q',42)),method=6)
     with ThreadPoolExecutor(4) as ex:list(ex.map(one,enumerate(A+B)))
     J=[json.load(open(f'{ne}/{os.path.basename(f)[:4]}.json'))['towns'] for f in B];F['towns'][kind]={t:[d[t] or [-1,-1] for d in J] for t in J[0] if t[0]!='_'}
     if q==0:
