@@ -9,5 +9,6 @@ Website draft. Lee has to approve it before it counts as his live site.
 - `src/pics/` holds the original pictures. After changing one, run `python3 pics.py` in `src` to make the web sizes.
 - Permit rules on the service areas page were checked on the date shown there (`CHECKED` in `build.py`). Check them again now and then.
 - `src/film/` holds the Blender scripts that made the climb (`hand.py` cuts out the bare hands, `sharpen.py` sharpens the frames, `flow.py` makes the `.flow` files). The scans and satellite files they need are listed in `CREDITS.txt` and are not kept here.
+- The quote form is sent by FormSubmit (formsubmit.co) to Lee's email. It only works after Lee clicks the confirmation email FormSubmit sends him on the first request.
 
-Before launch: fill in every yellow box, then remove the draft bar and the `noindex` line in `src/build.py`.
+Before launch: fill in every yellow box, then remove the draft bar and the `noindex` line in `src/build.py` (keep `noindex` on `thanks.html`).

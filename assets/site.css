@@ -64,3 +64,4 @@ footer{background:#111;color:#fff;padding:44px max(4vw,18px)}footer .in{display:
 
 a[href^='tel:']{white-space:nowrap}.menu{flex:none}
 @media(max-width:350px){.cap.open h1{font-size:32px}.kick{font-size:16px}.logo{font-size:17px;gap:8px}header{gap:12px}.cap.open .btn{min-height:48px}}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px}form a{font-weight:600}input[type=file]{padding:9px}.btn:disabled{opacity:.6;cursor:default}
