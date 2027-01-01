@@ -11,4 +11,9 @@ Website draft. Lee has to approve it before it counts as his live site.
 - `src/film/` holds the Blender scripts that made the climb (`hand.py` cuts out the bare hands, `sharpen.py` sharpens the frames, `flow.py` makes the `.flow` files). The scans and satellite files they need are listed in `CREDITS.txt` and are not kept here.
 - The quote form is sent by FormSubmit (formsubmit.co) to Lee's email. It only works after Lee clicks the confirmation email FormSubmit sends him on the first request.
 
-Before launch: fill in every yellow box, then remove the draft bar and the `noindex` line in `src/build.py` (keep `noindex` on `thanks.html`).
+## Launch
+
+1. Put Lee's answers in `src/lee.py`. Each one fills in its yellow box. Only use what Lee has said.
+2. Point his domain at GitHub Pages, then set `SITE` in `src/lee.py`. The build then adds the web addresses, share picture, `sitemap.xml`, `robots.txt` and `CNAME`.
+3. When Lee approves, set `LIVE=True` and build. That takes off the draft bar and `noindex` (`thanks.html` keeps it). If anything is missing, the build stops, lists it and changes nothing.
+4. Send a new test through the quote form from the new address.

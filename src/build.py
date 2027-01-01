@@ -1,5 +1,7 @@
 # python3 build.py  -> writes the pages in the folder above
-import subprocess,html,json,os
+import html,json,os,re,sys
+from lee import *
+SITE=SITE.rstrip('/')
 NAME='Rancho Hermoza';TEL='905-329-3114';MAIL='leehermoza@hotmail.com';FB='https://www.facebook.com/cowboylee337/'
 SV=[('tree-removal','Tree removal','Trees that need to come down, including the awkward ones.'),
 ('trimming-and-pruning','Trimming and pruning',"Overgrown, hanging too low or too close? We'll cut it back."),
@@ -21,48 +23,60 @@ HEAD={'index':('Tree Service in Niagara Falls, ON | Rancho Hermoza','',f'Tree re
 'contact':('Free Tree Service Quote in Niagara | Rancho Hermoza','Tell Lee about your tree',f'Get a free tree service quote in Niagara Falls or anywhere in Niagara. Call {TEL} or send the form.'),
 'thanks':('Request Sent | Rancho Hermoza Tree Service','Thanks for the details','Your quote request to Rancho Hermoza Tree Service was sent.')} # thanks.html keeps noindex after launch
 slug=lambda t:t.lower().replace('.','').replace(' ','-')
-# what search engines read about the business. Add url, @id, logo, image and breadcrumbs once there is a domain. No hours or ratings.
+# what search engines read about the business. Web addresses and breadcrumbs go in once SITE is set in lee.py, hours once Lee gives them. Never ratings.
 AREA=[{'@type':'City','name':f'{t}, Ontario'} for t,_ in TOWNS]
 BIZ={'@type':'HomeAndConstructionBusiness','name':'Rancho Hermoza Tree Service & Lot Clearing','telephone':'+1-905-329-3114','email':MAIL,'address':{'@type':'PostalAddress','streetAddress':'8972 Thorold Stone Rd','addressLocality':'Niagara Falls','addressRegion':'ON','postalCode':'L2H 0V7','addressCountry':'CA'},'geo':{'@type':'GeoCoordinates','latitude':43.1135773,'longitude':-79.1511442},'areaServed':AREA,'sameAs':[FB]}
+DAY=dict(Mo='Monday',Tu='Tuesday',We='Wednesday',Th='Thursday',Fr='Friday',Sa='Saturday',Su='Sunday')
+if HOURS:BIZ['openingHoursSpecification']=[{'@type':'OpeningHoursSpecification','dayOfWeek':[DAY[d] for d in ds.split()],'opens':o,'closes':c} for _,ds,o,c in HOURS]
+addr=lambda f:SITE+'/'+('' if f=='index' else f+'.html')
+if SITE:BIZ.update({'@id':SITE+'/#business','url':SITE+'/','logo':SITE+'/img/favicon-192.png','image':SITE+'/img/share.jpg'})
+def clock(t):
+    if t=='12:00':return 'noon'
+    h,m=map(int,t.split(':'));return f'{h%12 or 12}'+(f':{m:02}' if m else '')+(' am' if h<12 else ' pm')
+hours=''.join(f'<br>{l}: {clock(o)} to {clock(c)}' for l,_,o,c in HOURS or [])
 def data(file):
     d=[BIZ];sv=next((x for x in SV if x[0]==file),None)
-    if sv:d.append({'@type':'Service','name':HEAD[file][1],'serviceType':sv[1],'description':sv[2],'areaServed':AREA,'provider':{k:BIZ[k] for k in('@type','name','telephone','address')}})
+    if sv:d.append({'@type':'Service','name':HEAD[file][1],'serviceType':sv[1],'description':sv[2],'areaServed':AREA,'provider':{'@id':BIZ['@id']} if SITE else {k:BIZ[k] for k in('@type','name','telephone','address')}})
+    if SITE and file not in('index','thanks'):d.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':addr(f)} for i,(n,f) in enumerate([('Home','index'),(HEAD[file][1],file)])]})
     return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':d},ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+'</script>'
 def pic(name,sizes='100vw',alt='',attrs=''): # name: photos/x or img/x, files made by pics.py
     n=name.split('/')[1];ws=(640,1080,1600) if n=='felled-tree' else (640,1080) if name[0]=='p' else (800,1200,1600);w,h=PH[n][1:3] if n in PH else (1600,900)
     return f'<img src="{name}-{ws[1]}.webp" srcset="'+', '.join(f'{name}-{x}.webp {x}w' for x in ws)+f'" sizes="{sizes}" alt="{html.escape(alt)}" width="{w}" height="{h}"{attrs}>'
 call=f'<a class="btn" href="tel:+19053293114">Call {TEL}</a>'
 quote='<a class="btn alt" href="contact.html">Get a free quote</a>'
+PAGES={}
 def page(file,body,script='',search=''):
     t,_,desc=HEAD[file];t=html.escape(t)
     nav=''.join(f'<a href="{a}.html"{" aria-current=page" if file==a else ""}>{b}</a>' for a,b in[('our-work','Our work'),('service-areas','Service areas'),('reviews','Reviews'),('about','About'),('contact','Free quote')])
     sv=''.join(f'<a href="{a}.html"{" aria-current=page" if file==a else ""}>{b}</a>' for a,b,_ in SV)
+    if LIVE:search=re.sub('<meta name="claude:search"[^>]*>','',search)
+    robots='' if LIVE and file!='thanks' else '\n<meta name="robots" content="noindex">'
+    web=f'\n<link rel="canonical" href="{addr(file)}"><meta property="og:url" content="{addr(file)}"><meta property="og:image" content="{SITE}/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">' if SITE else ''
+    draft='' if LIVE else '\n<div class="draft"><p><b>Draft for Lee to approve.</b> Yellow boxes still need his info.</p></div>'
     out=f'''<!DOCTYPE html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t}</title>{search}
-<meta name="description" content="{html.escape(desc)}">
-<!-- DRAFT: once Lee approves, remove this robots line, the .draft bar and every .todo box -->
-<meta name="robots" content="noindex">
-<!-- og:image, og:url, canonical and sitemap go in once there is a domain -->
+<meta name="description" content="{html.escape(desc)}">{robots}{web}
 <meta property="og:type" content="website"><meta property="og:site_name" content="{NAME} Tree Service &amp; Lot Clearing"><meta property="og:locale" content="en_CA"><meta property="og:title" content="{t}"><meta property="og:description" content="{html.escape(desc)}">
 <link rel="icon" href="img/favicon-48.png" sizes="48x48" type="image/png"><link rel="icon" href="img/favicon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="img/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <link rel="preload" as="font" type="font/woff2" href="fonts/archivo.woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">{data(file)}</head><body>
-<div class="draft"><p><b>Draft for Lee to approve.</b> Yellow boxes still need his info.</p></div>
+<link rel="stylesheet" href="assets/site.css">{data(file)}</head><body>{draft}
 <header><a class="logo" href="index.html"><img src="img/logo.webp" alt="" width="64" height="60"><span>{NAME}<small>Tree Service &amp; Lot Clearing</small></span></a>
 <details class="menu" id="menu"><summary>Menu</summary><nav><details class="sub"><summary>Services</summary><div>{sv}</div></details>{nav}</nav></details>
 <a class="btn" href="tel:+19053293114">{TEL}</a></header>
 <main>{body}</main>
-<footer><div class="in"><div><img src="img/logo.webp" alt="{NAME}" width="130" height="122" loading="lazy"><p>Tree Service &amp; Lot Clearing<br>8972 Thorold Stone Rd<br>Niagara Falls, ON L2H 0V7</p></div><div class="fl">{sv}</div><div class="fl">{nav}</div><div class="fl"><a href="tel:+19053293114">{TEL}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="{FB}">Facebook</a></div></div></footer>
+<footer><div class="in"><div><img src="img/logo.webp" alt="{NAME}" width="130" height="122" loading="lazy"><p>Tree Service &amp; Lot Clearing<br>8972 Thorold Stone Rd<br>Niagara Falls, ON L2H 0V7{hours}</p></div><div class="fl">{sv}</div><div class="fl">{nav}</div><div class="fl"><a href="tel:+19053293114">{TEL}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="{FB}">Facebook</a></div></div></footer>
 <div class="bar"><a class="btn" href="tel:+19053293114">Call Lee: {TEL}</a></div>
 <script>{{const m=document.getElementById('menu'),s=m.querySelector('.sub'),q=matchMedia('(min-width:1021px)'),f=()=>{{m.open=q.matches;s.open=!q.matches}};f();q.addEventListener('change',f);m.firstElementChild.addEventListener('click',e=>{{if(q.matches)e.preventDefault()}});document.addEventListener('click',e=>{{if(q.matches&&!s.contains(e.target))s.open=false}});document.addEventListener('keydown',e=>{{if(e.key=='Escape'&&q.matches)s.open=false}})}}</script>
 {script}</body></html>'''
-    open(f'../{file}.html','w').write(out)
+    PAGES[file]=out
+GM='https://www.google.com/maps/place/Rancho+Hermoza+Tree+Service+%26+Lot+Clearing/data=!4m2!3m1!1s0x89d34587135d5615:0xc4bd7a71c001015f'
+say=lambda v:f'<blockquote><p>{html.escape(v[0])}</p><cite>{html.escape(v[1])}{", "+html.escape(v[2]) if v[2] else ""}<span>Posted on {html.escape(v[3])}</span></cite></blockquote>'
 def hero(img,file,p,acts=True):
     real="/" in img;note="" if real else "<small class=note>Illustration</small>"
     return f'<section class="hero">'+pic(img if real else 'img/'+img,alt=PH[img.split("/")[1]][0] if real else '',attrs=' fetchpriority="high"')+f'{note}<div><h1>{HEAD[file][1]}</h1><p>{p}</p>'+(f'<div class="acts">{call}{quote}</div>' if acts else '')+'</div></section>'
 end=f'<section class="band pine"><div class="in cta"><div><h2>Got one like this?</h2><p>Quotes are free. Call, or send a few details and a photo.</p></div><div class="acts">{call}{quote}</div></div></section>'
-facts=f'<section class="facts"><div class="in"><div><h3>Free quotes</h3><p>Call Lee or send the form.</p></div><div><h3>Emergency and storm calls</h3><p>Tree down? Call {TEL}.</p></div><div><h3>Insured, with WSIB</h3><p>Liability insurance and WSIB coverage.</p></div></div></section>'
+facts=f'<section class="facts"><div class="in"><div><h3>Free quotes</h3><p>Call Lee or send the form.</p></div><div><h3>Emergency and storm calls</h3><p>Tree down? Call {TEL}{', day or night' if EMERGENCY_24H else ''}.</p></div><div><h3>Insured, with WSIB</h3><p>Liability insurance and WSIB coverage.</p></div></div></section>'
 PH={'felled-tree':('A long tree trunk on the ground, cut into sections, with a chainsaw in the sawdust',2000,933,'On the ground and cut into sections, with houses on both sides.'),
 'truck-winter':('Truck hood with the Rancho Hermoza logo and a crew clearing brush in the snow',1080,1430,'Winter cleanup. We work in the snow too.'),
 'giant-stump':('A man lying across the top of a huge standing log',1080,1070,'Big enough to nap on.'),
@@ -82,7 +96,7 @@ home=f'''<section id="ride" aria-label="A tree job from the climber's point of v
 <div id="pins" aria-hidden="true"></div><small class="note sat">Real satellite photo. Contains modified Copernicus Sentinel data 2025</small><div id="load" role="status">Loading the climb</div><div id="ft" aria-hidden="true">0 ft up</div><button id="hint" class="btn" type="button">Cut this branch</button><a class="skip" href="#services">Skip the climb</a></div></section>
 <section class="band" id="services"><div class="in"><h2>What we do</h2><ul class="svc">'''+''.join(f'<li><a href="{a}.html"><h3>{b}</h3><p>{c}</p></a></li>' for a,b,c in SV)+f'''</ul></div></section>{facts}
 <section class="band saw"><div class="in"><h2>Our work</h2>{photos}<p><a href="our-work.html">See more of our work</a></p></div></section>
-<section class="band"><div class="in two"><div><h2>Where we work</h2><p class="lead">Every town and city in Niagara.</p><ul class="towns">'''+''.join(f'<li><a href="service-areas.html#{slug(t)}">{t}</a></li>' for t,_ in TOWNS)+f'''</ul><p style="margin-top:18px"><a href="service-areas.html#permits">Do I need a permit to cut down a tree?</a></p></div><div><h2>What customers say</h2><div class="todo" style="margin-top:22px"><b>Real reviews go here,</b> word for word from Google or Facebook.</div><p style="margin-top:18px"><a href="reviews.html">All reviews</a></p></div></div></section>{end}'''
+<section class="band"><div class="in two"><div><h2>Where we work</h2><p class="lead">Every town and city in Niagara.</p><ul class="towns">'''+''.join(f'<li><a href="service-areas.html#{slug(t)}">{t}</a></li>' for t,_ in TOWNS)+f'''</ul><p style="margin-top:18px"><a href="service-areas.html#permits">Do I need a permit to cut down a tree?</a></p></div><div><h2>What customers say</h2>'''+(say(REVIEWS[0]) if REVIEWS else '<div class="todo" style="margin-top:22px"><b>Real reviews go here,</b> word for word from Google or Facebook.</div>')+f'''<p style="margin-top:18px"><a href="reviews.html">All reviews</a></p></div></div></section>{end}'''
 page('index',home,'<script type="module" src="assets/film.js"></script>','<link rel="preload" as="image" href="img/start-1600.webp" fetchpriority="high" media="(min-aspect-ratio:19/20)"><link rel="preload" as="image" href="img/start-tall-810.webp" fetchpriority="high" media="not all and (min-aspect-ratio:19/20)"><meta name="claude:search" content="Draft website for a tree service in Niagara. The home page is a realistic 3D scroll story seen through a climber\'s eyes: up an oak, cutting two limbs, then rising over the real Niagara. Other pages cover services, towns, reviews and a quote form.">')
 CHECKED='December 30, 2026'
 GRIND='<a href="stump-grinding.html">Grind the stump'
@@ -123,8 +137,11 @@ PERMITS=[('Niagara-on-the-Lake','In the five urban areas (Old Town, Virgil, Quee
 page('service-areas',hero('niagara','service-areas','Based in Niagara Falls, working from Grimsby to Fort Erie.')+'<section class="band"><div class="in"><h2>Where we work</h2><ul class="area">'+''.join(f'<li id="{slug(a)}"><h3>{a}</h3><p>{b}</p></li>' for a,b in TOWNS)+'</ul></div></section>'
  +'<section class="band saw" id="permits"><div class="in"><h2>Do I need a permit to cut down a tree?</h2><p class="lead">Sometimes. It depends on the town, the size of the tree and where it is growing. Here is what the towns and the Region say.</p><ul class="area rules">'+''.join(f'<li><h3>{a}</h3><p>{b}</p><p><a href="{u}">Read it from the {n}</a></p></li>' for a,b,u,n in PERMITS)
  +f'</ul><p class="lead"><b>Somewhere else in Niagara?</b> Check with your town. We have not confirmed the rules for private trees in the other towns.</p><p style="margin-top:14px">Lincoln and Fort Erie measure across the trunk, 1.37 m up from the ground. There are exceptions, and rules change, so always confirm with your town before cutting. Checked {CHECKED}.</p></div></section>{end}')
-page('reviews',hero('climb','reviews','In their own words.',False)+f'<section class="band"><div class="in"><div class="photos">'+''.join('<div class="todo"><b>Real review</b><span>Word for word, with first name and town</span></div>' for _ in range(3))+f'</div><p class="lead">Already a customer? A review really helps a local business. Leave one on <a href="{FB}">Facebook</a>.</p></div></section>{end}')
-page('about',hero('photos/truck-winter','about','Lee runs Rancho Hermoza Tree Service &amp; Lot Clearing out of Niagara Falls.')+f'<section class="band"><div class="in two"><div><h2>Problem trees are the specialty</h2><p class="lead">Leaning over the roof, wedged between two houses or dead at the top. Those are the ones to call Lee about.</p><p class="lead">You call, he takes a look, and the quote is free.</p></div><div class="stack">{fig('giant-stump')}<div class="todo"><b>Lee\'s story:</b> how he got into tree work, how long he has been at it, and where the name comes from.</div><div class="todo"><b>Certifications:</b> which ones does he have? This box comes out if there are none to list.</div></div></div></section>{facts}{end}')
+page('reviews',hero('climb','reviews','In their own words.',False)+f'<section class="band"><div class="in"><div class="says">'+(''.join(map(say,REVIEWS)) or '<div class="todo"><b>Real review:</b> word for word, with first name and town.</div>'*3)+f'</div><p class="lead">Already a customer? A review really helps a local business. Leave one on <a href="{REVIEW_LINK or GM}">Google</a> or <a href="{FB}">Facebook</a>.</p></div></section>{end}')
+box=lambda b,t,st='':f'<div class="todo"{st}><b>{b}</b> {t}</div>'
+story=(f'<p class="lead">Doing tree work since {SINCE}.</p>' if SINCE else '')+''.join(f'<p class="lead">{html.escape(p)}</p>' for p in STORY or [])+('<h3 style="margin-top:26px">Certifications</h3><ul class="ticks">'+''.join(f'<li>{html.escape(c)}</li>' for c in CERTS)+'</ul>' if CERTS else '')
+boxes=(box("Lee's story:",'how he got into tree work and where the name comes from.') if not STORY else '')+(box('How long:','what year did he start doing tree work?') if SINCE is None else '')+(box('Certifications:','which ones does he have? This box comes out if there are none to list.') if CERTS is None else '')
+page('about',hero('photos/truck-winter','about','Lee runs Rancho Hermoza Tree Service &amp; Lot Clearing out of Niagara Falls.')+f'<section class="band"><div class="in two"><div><h2>Problem trees are the specialty</h2><p class="lead">Leaning over the roof, wedged between two houses or dead at the top. Those are the ones to call Lee about.</p><p class="lead">You call, he takes a look, and the quote is free.</p>{story}</div><div class="stack">{fig('giant-stump')}{boxes}</div></div></section>{facts}{end}')
 # The form is sent by FormSubmit (formsubmit.co), which emails it to Lee. The very first request makes FormSubmit send Lee a confirmation email.
 # Nothing is delivered until he clicks it. Once he has, take out the yellow box on the contact page.
 opt=lambda a:''.join(f'<option>{x}</option>' for x in a)
@@ -138,6 +155,19 @@ const shrink=async()=>{const x=a.files[0];if(!x||x.size<MB)return;try{const i=aw
 a.addEventListener('change',()=>{busy=shrink()});
 f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;b.textContent='Sending';await busy;if(a.files[0]&&a.files[0].size>9*MB){m.textContent='That photo is too big to send. Pick a smaller one, or take it off and call Lee.';b.disabled=false;b.textContent='Send to Lee';return}f.querySelector('[name=_subject]').value='Quote request: '+f.Job.value+', '+f.Town.value;HTMLFormElement.prototype.submit.call(f)});
 addEventListener('pageshow',()=>{b.disabled=false;b.textContent='Send to Lee'})}</script>'''
-page('contact',f'<section class="band pine"><div class="in two"><div><h1>{HEAD['contact'][1]}</h1><p class="lead">The quickest way is to call. Quotes are free.</p><a class="big" href="tel:+19053293114">{TEL}</a><p class="lead"><a href="mailto:{MAIL}">{MAIL}</a></p><p class="lead">8972 Thorold Stone Rd<br>Niagara Falls, ON L2H 0V7</p><div class="todo" style="margin-top:24px"><b>Lee, turn the form on:</b> send one test request, then click the link in the email you get from FormSubmit. Until then, requests will not reach you.</div></div>{form}</div></section>',fs)
+cbox=(box('Hours:','what days and times should people call? Are emergency calls really day and night?',' style="margin-top:24px"') if HOURS is None or EMERGENCY_24H is None else '')+('' if FORM_ON else box('Lee, turn the form on:','send one test request, then click the link in the email you get from FormSubmit. Until then, requests will not reach you.',' style="margin-top:16px"'))
+page('contact',f'<section class="band pine"><div class="in two"><div><h1>{HEAD['contact'][1]}</h1><p class="lead">The quickest way is to call. Quotes are free.</p><a class="big" href="tel:+19053293114">{TEL}</a><p class="lead"><a href="mailto:{MAIL}">{MAIL}</a></p><p class="lead">8972 Thorold Stone Rd<br>Niagara Falls, ON L2H 0V7</p>{f'<p class="lead">{hours[4:]}</p>' if hours else ''}{cbox}</div>{form}</div></section>',fs)
 page('thanks',f'<section class="band pine top"><div class="in"><h1>{HEAD["thanks"][1]}</h1><p class="lead">Your request is on its way to Lee. If it is urgent, call him.</p><div class="acts">{call}<a class="btn alt" href="index.html">Back to the home page</a></div></div></section>')
+# ---- launch check: nothing is written unless everything passes
+if SITE and not re.fullmatch(r'https://[a-z0-9.-]+\.[a-z]{2,}',SITE):sys.exit('SITE in lee.py should look like https://www.example.ca')
+if LIVE:
+    bad=[m for ok,m in[(SITE,'SITE is empty: no domain yet'),(INSURED,'INSURED: Lee has not confirmed the insurance and WSIB are current'),(PHOTOS_OK,'PHOTOS_OK: the people in the photos have not said yes')] if not ok]
+    bad+=[f'{f}.html still has {n} yellow box'+'es'*(n>1) for f,p in PAGES.items() if (n:=p.count('class="todo"'))]
+    if bad:sys.exit('Not ready to go live. Nothing was changed.\n- '+'\n- '.join(bad))
+for f,p in PAGES.items():open(f'../{f}.html','w').write(p)
 import shutil;shutil.copy('film.js','../assets/film.js')
+extra={'CNAME':SITE[8:]+'\n','robots.txt':f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n','sitemap.xml':'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>{addr(f)}</loc></url>\n' for f in PAGES if f!='thanks')+'</urlset>\n'}
+for f,t in extra.items():
+    if SITE:open('../'+f,'w').write(t)
+    elif os.path.exists('../'+f):os.remove('../'+f)
+print(len(PAGES),'pages,','LIVE' if LIVE else 'draft')
