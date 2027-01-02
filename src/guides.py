@@ -1,0 +1,97 @@
+# Tree tips: one entry per guide. Facts come from the sources listed with each one. Check them again now and then and change GCHECK.
+# (file, browser title, heading, search description, one-line teaser, short answer, [(heading, html)], [(source, link)], [service pages], [other guides])
+GCHECK='January 2, 2027'
+P=lambda *a:''.join(f'<p>{x}</p>' for x in a)
+L=lambda *a:'<ul class="list">'+''.join(f'<li>{x}</li>' for x in a)+'</ul>'
+T=lambda n:f'<a href="tel:+1{n.replace("-","").lstrip("1") if n[:2]=="1-" else n.replace("-","")}">{n}</a>'
+NF=('City of Niagara Falls: trees and forestry','https://niagarafalls.ca/property-home-and-environment/environment-and-sustainability/trees-and-forestry/')
+HWA=('Canadian Food Inspection Agency: hemlock woolly adelgid regulated areas','https://inspection.canada.ca/en/plant-health/invasive-pests-and-plants/insects/hemlock-woolly-adelgid/regulated-areas-woolly-adelgid')
+OAK=('Government of Ontario: oak wilt','https://www.ontario.ca/page/oak-wilt')
+BIRD=('Government of Canada: nesting periods','https://www.canada.ca/en/environment-climate-change/services/avoiding-harm-migratory-birds/general-nesting-periods/nesting-periods.html')
+REGION=('Niagara Region: forestry and tree cutting','https://www.niagararegion.ca/water-and-environment/trees-and-forests/forestry-and-tree-cutting/')
+CALL1=('Ontario One Call: homeowners','https://ontarioonecall.ca/homeowners/')
+ESA=('Electrical Safety Authority: keep a safe distance from powerlines','https://esasafe.com/newsroom-2025/esa-reminds-ontarians-to-keep-a-safe-distance-from-powerlines/')
+NPEI=('Niagara Peninsula Energy: tree trimming','https://www.npei.ca/safety/tree-trimming')
+H1=('Hydro One: caring for your property','https://www.hydroone.com/about/corporate-information/vegetation-management/caring-for-your-property')
+LEAF=('LEAF: winter tree care','https://www.yourleaf.org/blog/joel-sloggett/sep-30-2024/dont-leaf-your-trees-out-cold-winter-tree-care-101')
+GUIDES=[
+('tree-permits','Tree Cutting Permits in Niagara, Town by Town','Do I need a permit to cut down a tree in Niagara?','Which Niagara towns need a permit to cut down a tree on your own property, how big the tree has to be, and who to call.',
+'The rules for Niagara-on-the-Lake, Lincoln, Fort Erie and the rest.',
+'Sometimes. It depends on the town, the size of the tree and where it is growing.',None,None,['tree-removal','lot-clearing'],['neighbours-tree','before-you-clear-a-lot','oak-trees']),
+('dangerous-tree-signs','Signs a Tree Is Dangerous | Rancho Hermoza','How do I know if a tree is dangerous?','Cracks, mushrooms, a new lean or big dead limbs: how to check a tree near your house from the ground, and when to keep people away.',
+'What to look for from the ground, in five minutes.',
+'Look for big dead limbs, cracks, mushrooms at the base and a new lean. You can check all of it from the ground.',
+[('Look up',L('Big dead branches, or ones with no leaves when the rest of the tree has them','Broken limbs hanging in the tree','Cracks or splits where big branches meet the trunk','Loose bark, holes or soft, rotten wood')),
+('Look down',L('Mushrooms growing at the base or under the tree. They can mean rot you cannot see.','Cracked or lifted soil around the trunk. That can mean the roots are moving.','Digging, paving or building near the roots in the last few years')),
+('What about a lean?',P('Plenty of trees grow with a lean and stay up for years. A <b>new</b> lean is different, and so is one that is getting worse, above all if the soil is lifting on one side.')),
+('What to do next',P('If the tree could hit a house, a driveway or a spot where people sit, keep everyone out from under it and get it looked at. Do not climb it or cut into it to check.','Take a photo of the whole tree and one of the spot that worries you. Lee can tell you more from those. If you need a written report for a town or an insurance company, ask for a certified arborist.'))],
+[('International Society of Arboriculture: recognizing tree risk (PDF)','https://www.treesaregood.org/Portals/0/TreesAreGood_Recognizing%20Tree%20Risk_0721.pdf')],['tree-removal','storm-and-emergency'],['dead-ash-trees','trees-near-power-lines','tree-permits']),
+('oak-trees','Oak Wilt in Niagara: When to Trim Oak Trees','When is it safe to trim an oak in Niagara?','Oak wilt was first found in Canada in Niagara Falls. Why you should not trim oaks from April to November, and what to do if a limb breaks.',
+'Oak wilt is here. Trim at the wrong time and you can lose the tree.',
+'From December to March. Leave oaks alone from April to November, because fresh cuts can let in oak wilt.',
+[('Why it matters here',P('Oak wilt is a disease that kills oaks. The first case in Canada was confirmed in Niagara Falls in 2023, and it has been found in Niagara-on-the-Lake too.','Beetles carry it to fresh cuts in the warm months. It also spreads from tree to tree through the roots. Red, black and pin oaks get it worst, and can die within a year.')),
+('If an oak breaks in summer',P('Storms do not wait for winter. If a limb breaks or a cut cannot wait, the advice is to cover the wound with a thin coat of wound paint right away.')),
+('Signs to watch for',L('Leaves changing colour when they should be green','Leaves dropping early','Cracks in the trunk','Fungus growing under or through the bark')+P('Other things can cause these too. If you think you are seeing oak wilt, report it to the Canadian Food Inspection Agency before anyone cuts the tree.')),
+('Keep the wood close to home',P('Do not haul oak firewood to the cottage. Moving wood is one of the ways this disease gets to a new place. See <a href="moving-firewood.html">moving firewood out of Niagara</a>.'))],
+[OAK,('Canadian Food Inspection Agency: oak wilt','https://inspection.canada.ca/en/plant-health/invasive-species/plant-diseases/oak-wilt'),('Invasive Species Centre: oak wilt','https://www.invasivespeciescentre.ca/invasive-species/meet-the-species/invasive-pathogens/oak-wilt/'),('Town of Niagara-on-the-Lake: confirmed case of oak wilt','https://www.notl.com/recreation-community/community-news/town-statement-confirmed-case-oak-wilt-niagara-lake')],['trimming-and-pruning','tree-removal'],['when-to-trim-trees','moving-firewood','tree-permits']),
+('dead-ash-trees','Dead Ash Trees in Niagara | Rancho Hermoza','Should I take down a dead ash tree?','Dead ash trees get brittle and drop limbs. How to spot emerald ash borer, and what to check before you take an ash down in Niagara.',
+'Ash gets brittle after the borer kills it. Do not leave it too long.',
+'If it can hit anything, yes, and sooner is better. Dead ash dries out, gets brittle and drops limbs.',
+[('What killed it',P('Most likely the emerald ash borer, a small green beetle. Its young tunnel under the bark and cut off the food and water until the tree dies. It can be in a tree for three or four years before you see anything wrong.')),
+('How to tell',L('Small D-shaped holes in the bark, 4 to 5 mm across','S-shaped tunnels under loose bark','Leaves thinning, yellowing or wilting','Woodpeckers working the same tree over and over')),
+('Why not wait',P('A dead ash gets weaker the longer it stands. That makes limbs more likely to come down on their own, and it makes the tree more dangerous to climb and take down.','Do not park, play or store anything under one.')),
+('Before it comes down',P('Dead does not always mean no paperwork. Fort Erie and Niagara-on-the-Lake can both need a permit even for a dead tree. <a href="tree-permits.html">Check the rules for your town</a>.','The wood is fine to burn at home. Just do not take it out of the area. See <a href="moving-firewood.html">moving firewood</a>.'))],
+[('Government of Ontario: emerald ash borer','https://www.ontario.ca/page/emerald-ash-borer'),('Canadian Food Inspection Agency: emerald ash borer fact sheet','https://inspection.canada.ca/en/plant-health/invasive-species/insects/emerald-ash-borer/fact-sheet'),("City of Saint Paul: homeowner's guide to emerald ash borer",'https://www.stpaul.gov/departments/parks-recreation/natural-resources/forestry/disease-pest-management/homeowners-guide-eab')],['tree-removal','stump-grinding'],['dangerous-tree-signs','moving-firewood','tree-permits']),
+('moving-firewood','Can I Move Firewood Out of Niagara?','Can I take firewood or branches out of Niagara?','All of Niagara is in a federal regulated area for a hemlock pest. Firewood of any kind cannot leave it without permission. Here is what that means.',
+'All of Niagara is under a federal rule. It covers every kind of firewood.',
+'Not without permission. All of Niagara is in a federal regulated area, and firewood of any kind is on the list.',
+[('What the rule covers',P('The Canadian Food Inspection Agency is trying to stop a bug called hemlock woolly adelgid. In 2025 the regulated area grew to take in all of Niagara, Haldimand and Hamilton. These cannot leave the area without written permission from the Agency:')+L('Firewood, from any kind of tree','Hemlock logs, branches, bark and wood chips','Hemlock trees and plants, including live ones')),
+('What you can do with the wood',L('Burn it at home, where your town allows it','Keep the chips for your own garden','Ask about hauling before the job starts, so you know where the wood is going')),
+('Have a hemlock? Check it.',P('Look under the branches for little white, woolly balls at the bottom of the needles. They look like the tip of a cotton swab and are easiest to see in spring. A sick tree looks thin and grey-green instead of shiny dark green.','If you find them, report it to the Canadian Food Inspection Agency and leave the tree where it is until you hear back.')),
+('Heading to the cottage?',P('Leave the firewood at home and buy it where you burn it.'))],
+[HWA,('Canadian Food Inspection Agency: 2025 infested place order','https://inspection.canada.ca/en/plant-health/invasive-species/insects/hemlock-woolly-adelgid/infested-place-order'),('Invasive Species Centre: hemlock woolly adelgid','https://www.invasivespeciescentre.ca/invasive-species/meet-the-species/invasive-insects/hemlock-woolly-adelgid/')],['tree-removal','lot-clearing'],['oak-trees','dead-ash-trees','before-you-clear-a-lot']),
+('when-to-trim-trees','Best Time to Trim Trees in Niagara | Rancho Hermoza','When is the best time to trim a tree?','Winter is best for most trees in Niagara. What to do about oaks, sappy maples, nesting birds and broken limbs.',
+'Winter for most. Oaks have their own rule.',
+'For most trees, while they are bare: late fall to early spring. Dead or broken limbs can come off any time.',
+[('Why winter works',P('With the leaves off you can see the whole tree and what needs to go. The worst time is right after the leaves come out in spring. Snow on the ground does not stop Lee.')),
+('Oaks are different',P('Only trim oaks from December to March. From April to November a fresh cut can let in oak wilt, which has been found here in Niagara. <a href="oak-trees.html">More on oaks</a>.')),
+('My maple is dripping. Is it hurt?',P('No. Maples and birches drip sap when they are cut in early spring. It looks bad, but it does not hurt the tree.')),
+('Watch for nests',P('Here, birds nest from about late March to late August. Federal law protects most nests while there are live birds or eggs in them. Look before you cut, and if you find one, wait.')),
+('How much is too much?',P('Take off no more than a quarter of the leafy top in one year. And do not cut the whole top off. The tree answers with a lot of fast, weak shoots, and those break.'))],
+[LEAF,('International Society of Arboriculture: seven myths (PDF)','https://www.treesaregood.org/portals/0/docs/newsroom/SevenMythsDebunked_Feb13.pdf'),OAK,BIRD],['trimming-and-pruning'],['oak-trees','neighbours-tree','trees-near-power-lines']),
+('neighbours-tree',"Neighbour's Tree in Ontario: Who Can Cut It?","My neighbour's tree is over my yard. Can I cut it?","Overhanging branches, trees on the property line and dead trees next door: who owns the tree in Ontario and what you can cut.",
+'Overhanging limbs, trees on the line, and who has to agree.',
+'You can usually trim what hangs over your side, as long as it does not harm the tree. Talk to your neighbour first.',
+[('Branches over your side',P('The City of Niagara Falls says trimming overhanging branches is usually not a problem between neighbours if it does not harm the tree. If the tree gets sick or dies because of it, it can turn into a legal problem. Stay on your own side, and do not go into their yard without a yes.')),
+('A tree right on the line',P("It comes down to the trunk. If the trunk grows on the property line, you both own the tree. Under Ontario's Forestry Act, it is an offence to hurt or cut it down unless you both agree. Get that yes in writing.",'Not sure where the line is? Find your survey before anybody starts a saw.')),
+('A dead tree next door',P('Start with a friendly talk. Take a photo, show them what worries you, and send a note so there is a record. If it gets you nowhere, call your town and ask what they can do.')),
+('A tree by the road',P(f'It may belong to the city or town, even if you mow around it. Call before you touch it. In Niagara Falls, that is {T("905-356-7521")}.')),
+('One quote, two neighbours',P('If you both want the tree trimmed or gone, have Lee look at it with both of you there. This page is general information, not legal advice.'))],
+[NF,('Ontario Forestry Act','https://www.ontario.ca/laws/statute/90f26')],['trimming-and-pruning','tree-removal'],['tree-permits','dangerous-tree-signs','when-to-trim-trees']),
+('trees-near-power-lines','Tree on a Power Line? Who to Call in Niagara','There is a tree near my power line. Who do I call?','Tree touching a wire or a line on the ground? How far to stay back, hydro emergency numbers in Niagara, and who looks after the trees.',
+'How far to stay back, and the hydro numbers for Niagara.',
+'If a line is down, stay back at least 10 metres and call 911, then your hydro company. Do not touch the tree.',
+[('Line on the ground',P('Treat every downed line as live, even if it is not moving or sparking. Ten metres is about the length of a school bus. A line can hide under branches, so do not start cleaning up until the hydro company says the power is off.')),
+('Hydro emergency numbers',L(f'Niagara Peninsula Energy: {T("1-877-270-3938")}',f'Canadian Niagara Power, Fort Erie and Port Colborne: {T("1-844-501-9473")}',f'NOTL Hydro, Niagara-on-the-Lake: {T("905-468-4235")}',f'Hydro One: {T("1-800-434-1235")}')+P('With somebody else? The number is on your hydro bill.')),
+('Branches close to a line',P('Keep yourself, your ladder and your tools at least 3 metres away from overhead lines. Never trim a tree near one yourself. Branches can carry power.')),
+('Who looks after what',P('The hydro company looks after the main lines along the road. Trees near the wire to your own house are usually up to you.','Niagara Peninsula Energy and Hydro One will both shut that wire off for free once a year so the work can be done safely. Hydro One asks for 10 days notice. With any other company, call and ask.')),
+('When you call Lee',P('Say right away that there are wires near the tree. That changes how the job gets planned, and who needs to be there first.'))],
+[ESA,NPEI,('Niagara Peninsula Energy: contact','https://www.npei.ca/contact-us'),('Canadian Niagara Power: 24-hour emergency service','https://www.cnpower.com/commercial/24-hour-emergency-service'),H1],['storm-and-emergency','trimming-and-pruning'],['dangerous-tree-signs','before-stump-grinding','when-to-trim-trees']),
+('before-stump-grinding','Before Stump Grinding: Call for Locates in Ontario','What should I do before a stump is ground out?','Get the buried lines marked first. It is free in Ontario. Plus what to measure, what to move and what Lee needs to know.',
+'Get the buried lines marked. It is free, and it is the law.',
+'Get the buried lines marked. In Ontario it is free, and you have to ask at least five business days ahead.',
+[('Why it matters',P('Gas, hydro, phone and cable lines can run right past a stump. Grinding goes below the ground, so treat it like digging. Ontario law says everybody has to contact Ontario One Call before they dig, even for a small job.')),
+('Who makes the call',P('The one doing the digging is responsible for having the lines marked. Before the job is booked, ask who is putting in the request, so it does not get missed.')),
+('What they do not mark',P('Only public lines get marked. Anything you or an old owner put in is not on their map:')+L('Sprinkler lines','Wires to a shed, garage or yard light','Gas lines to a pool heater or barbecue')+P('Tell Lee where those are.')),
+('Get the spot ready',L('Measure across the stump at the ground','Measure your gate at the narrowest spot','Move cars, furniture and anything that can break','Keep kids and pets inside while the grinder is running'))],
+[CALL1,('Enbridge Gas: before you dig','https://www.enbridgegas.com/ontario/safety/before-you-dig')],['stump-grinding'],['dead-ash-trees','before-you-clear-a-lot','trees-near-power-lines']),
+('before-you-clear-a-lot','Before You Clear a Lot in Niagara | Rancho Hermoza','What do I need to know before I clear a lot in Niagara?','Woodland rules, building permits, nesting birds, buried lines and where the wood can go. A short checklist before you clear land in Niagara.',
+'Five things to sort out before the saws start.',
+'Find out if your trees count as a woodland before you book anything. Then check for nests, buried lines and where the wood can go.',
+[('1. Is it a woodland?',P("The Region's Woodland Conservation By-law covers woodlands of one hectare or more. It counts all the connected trees, including the ones on the next lot, so a small lot can still be part of a big woodland.",'In Grimsby, Niagara Falls, Niagara-on-the-Lake, Pelham, St. Catharines and West Lincoln, the Region looks after smaller woodlands too.')),
+('2. Are you building?',P('If your town has already given you a building permit, the trees that have to go for the building, the driveway and the services are exempt from that by-law. Cutting first and getting the permit later is where people get in trouble. If you are not sure, ask the Regional Forester before you start.','Your town can have its own rules for single trees. <a href="tree-permits.html">See the town by town list</a>. Near a creek, a wetland or a steep bank, call the Niagara Peninsula Conservation Authority too.')),
+('3. Check the calendar',P('Here, birds nest from about late March to late August, and most nests are protected while there are live birds or eggs in them. Fall and winter are simpler. Lee clears lots in the snow.')),
+('4. Get the lines marked',P('If stumps are coming out, have buried lines marked first. It is free. <a href="before-stump-grinding.html">How that works</a>.')),
+('5. Know where the wood is going',P('Firewood and hemlock cannot leave the regulated area without permission. <a href="moving-firewood.html">What the rule covers</a>.')),
+('Then walk it with Lee',P('Mark the trees you want to keep with bright tape, and have your survey handy so everybody knows where the edges are.'))],
+[REGION,BIRD,CALL1,HWA],['lot-clearing','stump-grinding'],['tree-permits','moving-firewood','before-stump-grinding'])]

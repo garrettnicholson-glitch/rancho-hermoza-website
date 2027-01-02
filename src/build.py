@@ -1,6 +1,7 @@
 # python3 build.py  -> writes the pages in the folder above
 import html,json,os,re,sys
 from lee import *
+from guides import GUIDES,GCHECK
 SITE=SITE.rstrip('/')
 NAME='Rancho Hermoza';TEL='905-329-3114';MAIL='leehermoza@hotmail.com';FB='https://www.facebook.com/cowboylee337/'
 SV=[('tree-removal','Tree removal','Trees that need to come down, including the awkward ones.'),
@@ -22,6 +23,8 @@ HEAD={'index':('Tree Service in Niagara Falls, ON | Rancho Hermoza','',f'Tree re
 'about':('About Lee | Rancho Hermoza Tree Service, Niagara Falls','Meet Lee','Lee runs Rancho Hermoza Tree Service and Lot Clearing in Niagara Falls. Problem trees are the specialty.'),
 'contact':('Free Tree Service Quote in Niagara | Rancho Hermoza','Tell Lee about your tree',f'Get a free tree service quote in Niagara Falls or anywhere in Niagara. Call {TEL} or send the form.'),
 'thanks':('Request Sent | Rancho Hermoza Tree Service','Thanks for the details','Your quote request to Rancho Hermoza Tree Service was sent.')} # thanks.html keeps noindex after launch
+HEAD['tree-tips']=('Tree Tips for Niagara Homeowners | Rancho Hermoza','Tree tips for Niagara','Short answers about tree permits, oak wilt, dead ash, power lines, neighbours and firewood in Niagara, with links to the official rules.')
+HEAD.update({g[0]:g[1:4] for g in GUIDES})
 slug=lambda t:t.lower().replace('.','').replace(' ','-')
 # what search engines read about the business. Web addresses and breadcrumbs go in once SITE is set in lee.py, hours once Lee gives them. Never ratings.
 AREA=[{'@type':'City','name':f'{t}, Ontario'} for t,_ in TOWNS]
@@ -34,10 +37,13 @@ def clock(t):
     if t=='12:00':return 'noon'
     h,m=map(int,t.split(':'));return f'{h%12 or 12}'+(f':{m:02}' if m else '')+(' am' if h<12 else ' pm')
 hours=''.join(f'<br>{l}: {clock(o)} to {clock(c)}' for l,_,o,c in HOURS or [])
+import datetime;ISO=datetime.datetime.strptime(GCHECK,'%B %d, %Y').strftime('%Y-%m-%d')
 def data(file):
     d=[BIZ];sv=next((x for x in SV if x[0]==file),None)
     if sv:d.append({'@type':'Service','name':HEAD[file][1],'serviceType':sv[1],'description':sv[2],'areaServed':AREA,'provider':{'@id':BIZ['@id']} if SITE else {k:BIZ[k] for k in('@type','name','telephone','address')}})
-    if SITE and file not in('index','thanks'):d.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':addr(f)} for i,(n,f) in enumerate([('Home','index'),(HEAD[file][1],file)])]})
+    gd=next((g for g in GUIDES if g[0]==file),None)
+    if gd:d.append({'@type':'Article','headline':gd[2],'description':gd[3],'inLanguage':'en-CA','dateModified':ISO,'author':{'@type':'Organization','name':BIZ['name']},'publisher':{'@type':'Organization','name':BIZ['name']}})
+    if SITE and file not in('index','thanks'):d.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':addr(f)} for i,(n,f) in enumerate([('Home','index')]+([('Tree tips','tree-tips')] if gd else [])+[(HEAD[file][1],file)])]})
     return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':d},ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+'</script>'
 def pic(name,sizes='100vw',alt='',attrs=''): # name: photos/x or img/x, files made by pics.py
     n=name.split('/')[1];ws=(640,1080,1600) if n=='felled-tree' else (640,1080) if name[0]=='p' else (800,1200,1600);w,h=PH[n][1:3] if n in PH else (1600,900)
@@ -47,7 +53,7 @@ quote='<a class="btn alt" href="contact.html">Get a free quote</a>'
 PAGES={}
 def page(file,body,script='',search=''):
     t,_,desc=HEAD[file];t=html.escape(t)
-    nav=''.join(f'<a href="{a}.html"{" aria-current=page" if file==a else ""}>{b}</a>' for a,b in[('our-work','Our work'),('service-areas','Service areas'),('reviews','Reviews'),('about','About'),('contact','Free quote')])
+    nav=''.join(f'<a href="{a}.html"{" aria-current=page" if file==a else ""}>{b}</a>' for a,b in[('our-work','Our work'),('service-areas','Service areas'),('tree-tips','Tree tips'),('reviews','Reviews'),('about','About'),('contact','Free quote')])
     sv=''.join(f'<a href="{a}.html"{" aria-current=page" if file==a else ""}>{b}</a>' for a,b,_ in SV)
     if LIVE:search=re.sub('<meta name="claude:search"[^>]*>','',search)
     robots='' if LIVE and file!='thanks' else '\n<meta name="robots" content="noindex">'
@@ -67,7 +73,7 @@ def page(file,body,script='',search=''):
 <main>{body}</main>
 <footer><div class="in"><div><img src="img/logo.webp" alt="{NAME}" width="130" height="122" loading="lazy"><p>Tree Service &amp; Lot Clearing<br>8972 Thorold Stone Rd<br>Niagara Falls, ON L2H 0V7{hours}</p></div><div class="fl">{sv}</div><div class="fl">{nav}</div><div class="fl"><a href="tel:+19053293114">{TEL}</a><a href="mailto:{MAIL}">{MAIL}</a><a href="{FB}">Facebook</a></div></div></footer>
 <div class="bar"><a class="btn" href="tel:+19053293114">Call Lee: {TEL}</a></div>
-<script>{{const m=document.getElementById('menu'),s=m.querySelector('.sub'),q=matchMedia('(min-width:1021px)'),f=()=>{{m.open=q.matches;s.open=!q.matches}};f();q.addEventListener('change',f);m.firstElementChild.addEventListener('click',e=>{{if(q.matches)e.preventDefault()}});document.addEventListener('click',e=>{{if(q.matches&&!s.contains(e.target))s.open=false}});document.addEventListener('keydown',e=>{{if(e.key=='Escape'&&q.matches)s.open=false}})}}</script>
+<script>{{const m=document.getElementById('menu'),s=m.querySelector('.sub'),q=matchMedia('(min-width:1201px)'),f=()=>{{m.open=q.matches;s.open=!q.matches}};f();q.addEventListener('change',f);m.firstElementChild.addEventListener('click',e=>{{if(q.matches)e.preventDefault()}});document.addEventListener('click',e=>{{if(q.matches&&!s.contains(e.target))s.open=false}});document.addEventListener('keydown',e=>{{if(e.key=='Escape'&&q.matches)s.open=false}})}}</script>
 {script}</body></html>'''
     PAGES[file]=out
 GM='https://www.google.com/maps/place/Rancho+Hermoza+Tree+Service+%26+Lot+Clearing/data=!4m2!3m1!1s0x89d34587135d5615:0xc4bd7a71c001015f'
@@ -91,16 +97,18 @@ def _c(a): # moment in the climb -> position in the scroll
     q=_F['p'];i=max(0,min(len(q)-2,next((k for k,v in enumerate(q) if v>a),len(q))-1));return round((i+(a-q[i])/(q[i+1]-q[i]))/_F['aerial']*_F['s'],4)
 caps=[(0,.05,None,None),(_c(.17),_c(.38),'Up we go','Leaning, dead, or way too close to the house. Problem trees are our specialty.'),(_c(.44),_c(.60),'Trimming and pruning',"This limb's hanging over the roof. We cut it, then rope it down clear of the house."),(_c(.655),_c(.77),'Tree removal','When the whole tree has to go, it comes down piece by piece.'),(round(_F['s']+(1-_F['s'])*.55,4),1,'All across Niagara','From Grimsby to Fort Erie, and every town in between. Got a problem tree? Give Lee a call.')]
 cap=''.join(f'<div class="cap{" last" if b==1 else ""}" data-a="{a}" data-b="{b}"><h2>{h}</h2><p>{p}</p>'+(f'<div class="acts">{call.replace("btn","btn tel")}<a class="btn dark" href="contact.html">Get a free quote</a></div>' if b==1 else '')+'</div>' for a,b,h,p in caps[1:])
+GN={g[0]:g for g in GUIDES}
+more=lambda a:'<ul class="svc">'+''.join(f'<li><a href="{g[0]}.html"><h3>{g[2]}</h3><p>{g[4]}</p></a></li>' for g in a)+'</ul>'
 home=f'''<section id="ride" aria-label="A tree job from the climber's point of view"><div class="stage"><canvas id="cv" aria-hidden="true"></canvas>
 <div class="cap open" data-a="0" data-b=".05"><h1><span class="kick">Tree service in Niagara Falls and across Niagara</span>Got a problem tree? Call Lee.</h1><p>Free quotes across Niagara. Scroll down and climb this one with us.</p><div class="acts">{call.replace("btn","btn tel")}{quote}</div></div>{cap}
 <div id="pins" aria-hidden="true"></div><small class="note sat">Real satellite photo. Contains modified Copernicus Sentinel data 2025</small><div id="load" role="status">Loading the climb</div><div id="ft" aria-hidden="true">0 ft up</div><button id="hint" class="btn" type="button">Cut this branch</button><a class="skip" href="#services">Skip the climb</a></div></section>
 <section class="band" id="services"><div class="in"><h2>What we do</h2><ul class="svc">'''+''.join(f'<li><a href="{a}.html"><h3>{b}</h3><p>{c}</p></a></li>' for a,b,c in SV)+f'''</ul></div></section>{facts}
 <section class="band saw"><div class="in"><h2>Our work</h2>{photos}<p><a href="our-work.html">See more of our work</a></p></div></section>
-<section class="band"><div class="in two"><div><h2>Where we work</h2><p class="lead">Every town and city in Niagara.</p><ul class="towns">'''+''.join(f'<li><a href="service-areas.html#{slug(t)}">{t}</a></li>' for t,_ in TOWNS)+f'''</ul><p style="margin-top:18px"><a href="service-areas.html#permits">Do I need a permit to cut down a tree?</a></p></div><div><h2>What customers say</h2>'''+(say(REVIEWS[0]) if REVIEWS else '<div class="todo" style="margin-top:22px"><b>Real reviews go here,</b> word for word from Google or Facebook.</div>')+f'''<p style="margin-top:18px"><a href="reviews.html">All reviews</a></p></div></div></section>{end}'''
+<section class="band"><div class="in two"><div><h2>Where we work</h2><p class="lead">Every town and city in Niagara.</p><ul class="towns">'''+''.join(f'<li><a href="service-areas.html#{slug(t)}">{t}</a></li>' for t,_ in TOWNS)+f'''</ul><p style="margin-top:18px"><a href="tree-permits.html">Do I need a permit to cut down a tree?</a></p></div><div><h2>What customers say</h2>'''+(say(REVIEWS[0]) if REVIEWS else '<div class="todo" style="margin-top:22px"><b>Real reviews go here,</b> word for word from Google or Facebook.</div>')+f'''<p style="margin-top:18px"><a href="reviews.html">All reviews</a></p></div></div></section><section class="band saw"><div class="in"><h2>Good to know before you cut</h2>{more([GN[x] for x in('tree-permits','oak-trees','dangerous-tree-signs','moving-firewood')])}<p style="margin-top:22px"><a href="tree-tips.html">All tree tips</a></p></div></section>{end}'''
 page('index',home,'<script type="module" src="assets/film.js"></script>','<link rel="preload" as="image" href="img/start-1600.webp" fetchpriority="high" media="(min-aspect-ratio:19/20)"><link rel="preload" as="image" href="img/start-tall-810.webp" fetchpriority="high" media="not all and (min-aspect-ratio:19/20)"><meta name="claude:search" content="Draft website for a tree service in Niagara. The home page is a realistic 3D scroll story seen through a climber\'s eyes: up an oak, cutting two limbs, then rising over the real Niagara. Other pages cover services, towns, reviews and a quote form.">')
 CHECKED='December 30, 2026'
 GRIND='<a href="stump-grinding.html">Grind the stump'
-FAQ={'tree-removal':[('Do I need a permit to cut down my tree?','It depends on the town. Some towns in Niagara need a permit even for a tree in your own yard. <a href="service-areas.html#permits">See what we found for each town</a>, then check with your town before any cutting.'),
+FAQ={'tree-removal':[('Do I need a permit to cut down my tree?','It depends on the town. Some towns in Niagara need a permit even for a tree in your own yard. <a href="tree-permits.html">See what we found for each town</a>, then check with your town before any cutting.'),
 ('What if the tree is right on the property line?',"If the base of the tree grows on the line, you and your neighbour both own it. Under Ontario's Forestry Act, you both have to agree before it is cut."),
 ('Can you cut down a city tree out front?','No. That one belongs to the city or town. In Niagara Falls, call the City at <a href="tel:+19053567521">905-356-7521</a>.'),
 ('Does a quote cost anything?',f'No, quotes are free. Call Lee at {TEL} or <a href="contact.html">send the form</a>.')],
@@ -112,14 +120,14 @@ FAQ={'tree-removal':[('Do I need a permit to cut down my tree?','It depends on t
 ('Can you do more than one?','Yes, one stump or a bunch. Tell Lee how many and about how wide they are.'),
 ('The stump is in my back yard. What do you need to know?','How wide the gate is, and if there are any tight spots on the way in. Also mention any buried lines, pipes or sprinklers nearby.'),
 ('Can you take the tree down too?','Yes. See <a href="tree-removal.html">tree removal</a>, and ask for one quote for both.')],
-'lot-clearing':[('Do I need a permit to clear a lot?',"Maybe. The Region's by-law covers woodlands of one hectare or more, and smaller ones in some towns. That counts the whole woodland, even if only part of it is on your lot. Talk to the Region and your town early, before you book any cutting. <a href=\"service-areas.html#permits\">More on permits</a>."),
+'lot-clearing':[('Do I need a permit to clear a lot?',"Maybe. The Region's by-law covers woodlands of one hectare or more, and smaller ones in some towns. That counts the whole woodland, even if only part of it is on your lot. Talk to the Region and your town early, before you book any cutting. <a href=\"tree-permits.html\">More on permits</a>."),
 ('Can I keep some of the trees?','Yes. Tell Lee which ones you want left standing.'),
 ('Do you clear lots in winter?','Yes. Snow on the ground is no problem.'),
 ('What about the stumps?','We can grind them too, if you need it. See <a href="stump-grinding.html">stump grinding</a>.')],
 'storm-and-emergency':[('What should I do first?',f'Keep everyone away from the tree. If wires are down, call 911 and your hydro company. Then call Lee at {TEL}.'),
 ('Do you go anywhere in Niagara?','Yes, every town and city in Niagara. <a href="service-areas.html">See the list</a>.'),
-('Do I need a permit for a dead or damaged tree?','In some towns, yes. Fort Erie and Niagara-on-the-Lake can both need one even when the tree is dead. <a href="service-areas.html#permits">See the permit section</a> and call your town.')]}
-def faq(f):return '<section class="band faq"><div class="in"><h2>Common questions</h2>'+''.join(f'<div><h3>{q}</h3><p>{a}</p></div>' for q,a in FAQ[f])+'</div></section>'
+('Do I need a permit for a dead or damaged tree?','In some towns, yes. Fort Erie and Niagara-on-the-Lake can both need one even when the tree is dead. <a href="tree-permits.html">See the rules by town</a> and call your town.')]}
+def faq(f):return '<section class="band faq"><div class="in"><h2>Common questions</h2>'+''.join(f'<div><h3>{q}</h3><p>{a}</p></div>' for q,a in FAQ[f])+'<p class="lead"><b>Good to know:</b> '+', '.join(f'<a href="{g[0]}.html">{g[2]}</a>' for g in GUIDES if f in g[8]).replace('?</a>, ','?</a> ')+'</p></div></section>'
 def service(f,img,h,lead,when,do,ask,extra=''):
     li=lambda a:'<ul class="list">'+''.join(f'<li>{x}</li>' for x in a)+'</ul>'
     others=''.join(f'<li><a href="{a}.html"><h3>{b}</h3><p>{c}</p></a></li>' for a,b,c in SV if a!=f)
@@ -135,8 +143,23 @@ PERMITS=[('Niagara-on-the-Lake','In the five urban areas (Old Town, Virgil, Quee
 ('Fort Erie','Inside the urban boundary, you need a permit at 30 cm or more across. In the Natural Heritage System, smaller trees count too. A dead or hazardous tree can still need a permit. By-law 33-2024, changed in 2025.','https://www.forterie.ca/living-in-fort-erie/trees-and-forestry/tree-by-law/','Town of Fort Erie'),
 ('Woodlands, all of Niagara','Woodlands of one hectare or more fall under the Region\'s Woodland Conservation By-law 2020-79. In Grimsby, Niagara Falls, Niagara-on-the-Lake, Pelham, St. Catharines and West Lincoln, the Region looks after smaller woodlands too.','https://www.niagararegion.ca/water-and-environment/trees-and-forests/forestry-and-tree-cutting/','Niagara Region')]
 page('service-areas',hero('niagara','service-areas','Based in Niagara Falls, working from Grimsby to Fort Erie.')+'<section class="band"><div class="in"><h2>Where we work</h2><ul class="area">'+''.join(f'<li id="{slug(a)}"><h3>{a}</h3><p>{b}</p></li>' for a,b in TOWNS)+'</ul></div></section>'
- +'<section class="band saw" id="permits"><div class="in"><h2>Do I need a permit to cut down a tree?</h2><p class="lead">Sometimes. It depends on the town, the size of the tree and where it is growing. Here is what the towns and the Region say.</p><ul class="area rules">'+''.join(f'<li><h3>{a}</h3><p>{b}</p><p><a href="{u}">Read it from the {n}</a></p></li>' for a,b,u,n in PERMITS)
- +f'</ul><p class="lead"><b>Somewhere else in Niagara?</b> Check with your town. We have not confirmed the rules for private trees in the other towns.</p><p style="margin-top:14px">Lincoln and Fort Erie measure across the trunk, 1.37 m up from the ground. There are exceptions, and rules change, so always confirm with your town before cutting. Checked {CHECKED}.</p></div></section>{end}')
+ +f'<section class="band saw" id="permits"><div class="in"><h2>Do I need a permit to cut down a tree?</h2><p class="lead">In some towns, yes, even in your own yard. Niagara-on-the-Lake, Lincoln and Fort Erie all have rules for private trees, and the Region has one for woodlands.</p><div class="acts"><a class="btn dark" href="tree-permits.html">See the rules by town</a></div></div></section>{end}')
+# tree tips
+SN={a:b for a,b,_ in SV}
+def guide(g):
+    f,_,h,_,_,short,secs,src,sv,rel=g;when=GCHECK
+    if f=='tree-permits':
+        when=CHECKED;src=[(f'{n}: '+('woodlands' if 'Region' in n else 'private trees'),u) for _,_,u,n in PERMITS]
+        rest=[t for t,_ in TOWNS if t not in('Niagara-on-the-Lake','Lincoln','Fort Erie')]
+        secs=[(a,f'<p>{b}</p>'+('<p>Council has been working on changes to this by-law, so call the Town before you plan anything.</p>' if a=='Niagara-on-the-Lake' else '')+f'<p><a href="{u}">Read it from the {n}</a></p>') for a,b,u,n in PERMITS]
+        secs+=[('The other towns',f'<p>{", ".join(rest[:-1])} and {rest[-1]}: we looked and did not find a permit rule for a single tree in your own yard. That does not mean there is none. Call your town and ask before any cutting.</p><p>In Pelham, a tree can also be named a heritage or significant tree. Those are protected, even on private land.</p>'),
+        ('How to measure',"<p>Lincoln and Fort Erie measure straight across the trunk, 1.37 m up from the ground. No big ruler? Wrap a tape around the trunk at that height and divide by 3.14. A trunk 94 cm around is about 30 cm across.</p>"),
+        ('City trees','<p>A tree on city land is never yours to cut, even if it is right out front. In Niagara Falls, call the City at <a href="tel:+19053567521">905-356-7521</a>.</p>'),
+        ('What to ask your town','<ul class="list"><li>Do I need a permit for this tree, at this size?</li><li>Does it matter that it is dead or dangerous?</li><li>What does it cost, and how long does it take?</li><li>Do I have to plant a new one?</li></ul>')]
+    page(f,f'<section class="band pine top"><div class="in"><p class="crumb"><a href="tree-tips.html">Tree tips</a></p><h1 class="ask">{h}</h1><p class="lead"><b>Short answer:</b> {short}</p></div></section>'
+    +'<section class="band"><div class="in guide"><article>'+''.join(f'<h2>{a}</h2>{b}' for a,b in secs)+f'</article><aside><div><h3>Need a hand?</h3><p>Quotes are free.</p><div class="acts">{call}{quote.replace("btn alt","btn dark")}</div><p class="sv">'+'<br>'.join(f'<a href="{x}.html">{SN[x]}</a>' for x in sv)+'</p></div><div><h3>Where this comes from</h3><ul>'+''.join(f'<li><a href="{u}">{html.escape(n)}</a></li>' for n,u in src)+f'</ul><p>Checked {when}. Rules change, so confirm before you cut.</p></div></aside></div></section><section class="band saw"><div class="in"><h2>More tree tips</h2>{more([GN[x] for x in rel])}</div></section>')
+for g in GUIDES:guide(g)
+page('tree-tips',f'<section class="band pine top"><div class="in"><h1>{HEAD["tree-tips"][1]}</h1><p class="lead">Short answers to the things people ask before they call. Every rule links to the town, the Region or the government page it came from.</p></div></section><section class="band"><div class="in">{more(GUIDES)}</div></section>{end}')
 page('reviews',hero('climb','reviews','In their own words.',False)+f'<section class="band"><div class="in"><div class="says">'+(''.join(map(say,REVIEWS)) or '<div class="todo"><b>Real review:</b> word for word, with first name and town.</div>'*3)+f'</div><p class="lead">Already a customer? A review really helps a local business. Leave one on <a href="{REVIEW_LINK or GM}">Google</a> or <a href="{FB}">Facebook</a>.</p></div></section>{end}')
 box=lambda b,t,st='':f'<div class="todo"{st}><b>{b}</b> {t}</div>'
 story=(f'<p class="lead">Doing tree work since {SINCE}.</p>' if SINCE else '')+''.join(f'<p class="lead">{html.escape(p)}</p>' for p in STORY or [])+('<h3 style="margin-top:26px">Certifications</h3><ul class="ticks">'+''.join(f'<li>{html.escape(c)}</li>' for c in CERTS)+'</ul>' if CERTS else '')

@@ -7,7 +7,7 @@ Website draft. Lee has to approve it before it counts as his live site.
 - `film/` holds the finished frames of the climb. `wide` is for computers, `tall` is for phones. The `.flow` files say how the picture moves between frames, so it glides.
 - `src/` is where changes are made. To rebuild the pages: `cd src && python3 build.py`. Don't edit the `.html` files by hand, the build overwrites them.
 - `src/pics/` holds the original pictures. After changing one, run `python3 pics.py` in `src` to make the web sizes.
-- Permit rules on the service areas page were checked on the date shown there (`CHECKED` in `build.py`). Check them again now and then.
+- `src/guides.py` holds the Tree tips pages, with the source for every rule. Dates checked are `GCHECK` there and `CHECKED` in `build.py` for the permit rules. Check them again now and then.
 - `src/film/` holds the Blender scripts that made the climb (`hand.py` cuts out the bare hands, `sharpen.py` sharpens the frames, `flow.py` makes the `.flow` files). The scans and satellite files they need are listed in `CREDITS.txt` and are not kept here.
 - The quote form is sent by FormSubmit (formsubmit.co) to Lee's email. It only works after Lee clicks the confirmation email FormSubmit sends him on the first request.
 
